@@ -39,10 +39,6 @@ export class User {
   passwordHash!: string;
 
 
- @Column({ type: "boolean", default: true })
-activo: boolean;
-
-
   @CreateDateColumn({ name: "created_at", type: "datetime", precision: 6 })
   createdAt!: Date;
   @UpdateDateColumn({ name: "updated_at", type: "datetime", precision: 6 })
