@@ -75,7 +75,7 @@ AppModule = __decorate([
                         PagoCuota,
                         PagoMedio,
                     ],
-                    synchronize: true,
+                    synchronize: false,
                 }),
             }),
             JwtModule.registerAsync({
