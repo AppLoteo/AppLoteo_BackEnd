@@ -54,7 +54,6 @@ export class Lote {
   @Column({ type: "enum", enum: LoteEstado, default: LoteEstado.LIBRE })
   estado!: LoteEstado;
 
-<<<<<<< HEAD
   @Column({
     name: "calle_1",
     type: "varchar",
@@ -78,16 +77,6 @@ export class Lote {
     nullable: true,
   })
   calle_3!: string | null;
-=======
-  @Column({ name: "calle_1", type: "varchar", length: 180, nullable: true })
-  calle1!: string | null;
-
-  @Column({ name: "calle_2", type: "varchar", length: 180, nullable: true })
-  calle2!: string | null;
-
-  @Column({ name: "calle_3", type: "varchar", length: 180, nullable: true })
-  calle3!: string | null;
->>>>>>> origin/SCRUM-16
 
   @OneToMany("LoteServicio", "lote")
   servicios!: LoteServicio[];

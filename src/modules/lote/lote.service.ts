@@ -155,17 +155,10 @@ export class LoteService {
           superficie: money(dto.largo) * money(dto.ancho),
           precio: money(dto.precio),
           estado: dto.estado ?? LoteEstado.LIBRE,
-<<<<<<< HEAD
           calle_1: dto.calle_1 ?? null,
           calle_2: dto.calle_2 ?? null,
           calle_3: dto.calle_3 ?? null,
         });
-=======
-          direccion: dto.direccion ?? null,
-          entreCalle1: dto.entreCalle1 ?? null,
-          entreCalle2: dto.entreCalle2 ?? null,
-        } as Partial<Lote>);
->>>>>>> origin/SCRUM-16
         const saved = await manager.getRepository(Lote).save(lote);
         /*(await manager.getRepository(Lote).save(lote)) as Lote;*/
 
@@ -289,19 +282,10 @@ export class LoteService {
     lote.superficie = money(lote.largo) * money(lote.ancho);
     if (dto.precio !== undefined) lote.precio = money(dto.precio);
     if (dto.estado !== undefined) lote.estado = dto.estado;
-<<<<<<< HEAD
     if (dto.calle_1 !== undefined) lote.calle_1 = dto.calle_1 ?? null;
     if (dto.calle_2 !== undefined) lote.calle_2 = dto.calle_2 ?? null;
     if (dto.calle_3 !== undefined) lote.calle_3 = dto.calle_3 ?? null;
     
-=======
-    if (dto.direccion !== undefined) lote.direccion = dto.direccion ?? null;
-    if (dto.entreCalle1 !== undefined)
-      lote.entreCalle1 = dto.entreCalle1 ?? null;
-    if (dto.entreCalle2 !== undefined)
-      lote.entreCalle1 = dto.entreCalle2 ?? null;
-
->>>>>>> origin/SCRUM-16
     let servicioIds: number[] | undefined = undefined;
     let servicios: Servicio[] = [];
 
