@@ -35,7 +35,6 @@ export class AuthService {
       id: u.id,
       dni: u.dni,
       role: u.role.nombre,
-      clientId: u.clientId ?? null,
     });
 
     return {

@@ -34,12 +34,7 @@ export class User {
     select: false,
   })
   passwordHash!: string;
-<<<<<<< HEAD
-
-
-=======
  
->>>>>>> origin/SCRUM-21
   @CreateDateColumn({ name: "created_at", type: "datetime", precision: 6 })
   createdAt!: Date;
   @UpdateDateColumn({ name: "updated_at", type: "datetime", precision: 6 })

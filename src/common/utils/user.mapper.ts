@@ -5,7 +5,6 @@ export function publicUser(user: User) {
     id: user.id,
     roleId: user.roleId,
     role: user.role?.nombre ?? null,
-    clientId: user.clientId,
     nombre: user.nombre,
     apellido: user.apellido,
     dni: user.dni,
