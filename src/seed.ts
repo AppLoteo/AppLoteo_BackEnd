@@ -81,8 +81,7 @@ async function main() {
           telefono: null,
           passwordHash: await bcrypt.hash(pass, 12),
           roleId: role.id,
-          clientId: null,
-          activo: true,
+         
         });
         await ur.save(u);
       }

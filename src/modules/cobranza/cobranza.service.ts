@@ -43,7 +43,7 @@ export class CobranzaService {
           compradorId: v.compradorId,
           comprador: `${v.comprador.nombre} ${v.comprador.apellido}`,
           dni: v.comprador.dni,
-          lote: v.lote.codigo,
+          lote: v.lote.nombre,
           plan: v.planPago?.nombre ?? v.formatoPago,
           cuotasPagadas: cuotas.filter((c) => c.estado === CuotaEstado.PAGADA)
             .length,

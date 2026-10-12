@@ -24,7 +24,7 @@ export class CreateLoteDto {
   @IsString()
   @IsNotEmpty()
   @Length(1, 50)
-  codigo!: string;
+  nombre!: string;
 
   @ApiProperty({ example: 30 })
   @Type(() => Number)
@@ -52,22 +52,23 @@ export class CreateLoteDto {
   @IsEnum(LoteEstado)
   estado?: LoteEstado;
 
-  @ApiPropertyOptional({ example: "Av. San Martín" })
-  @IsOptional()
-  @IsString()
-  direccion?: string | null;
-
   @ApiPropertyOptional({ example: "Calle 10" })
   @IsOptional()
-  @Transform(({ obj }) => obj.entreCalle1 ?? obj.entre_calle_1)
+  @Transform(({ obj }) => obj.calle_1 ?? obj.calle_1)
   @IsString()
-  entreCalle1?: string | null;
+  calle_1?: string | null;
 
   @ApiPropertyOptional({ example: "Calle 12" })
   @IsOptional()
-  @Transform(({ obj }) => obj.entreCalle2 ?? obj.entre_calle_2)
+  @Transform(({ obj }) => obj.calle_2 ?? obj.calle_2)
   @IsString()
-  entreCalle2?: string | null;
+  calle_2?: string | null;
+
+  @ApiPropertyOptional({ example: "Calle 14" })
+  @IsOptional()
+  @Transform(({ obj }) => obj.calle_3 ?? obj.calle_3)
+  @IsString()
+  calle_3?: string | null;
 
   @ApiPropertyOptional({ example: [1, 2], type: [Number] })
   @IsOptional()
