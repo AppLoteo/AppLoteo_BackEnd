@@ -54,21 +54,21 @@ export class CreateLoteDto {
 
   @ApiPropertyOptional({ example: "Calle 10" })
   @IsOptional()
-  @Transform(({ obj }) => obj.calle1 ?? obj.calle_1)
+  @Transform(({ obj }) => obj.calle_1 ?? obj.calle_1)
   @IsString()
-  calle1?: string | null;
+  calle_1?: string | null;
 
   @ApiPropertyOptional({ example: "Calle 12" })
   @IsOptional()
-  @Transform(({ obj }) => obj.calle2 ?? obj.calle_2)
+  @Transform(({ obj }) => obj.calle_2 ?? obj.calle_2)
   @IsString()
-  calle2?: string | null;
+  calle_2?: string | null;
 
   @ApiPropertyOptional({ example: "Calle 14" })
   @IsOptional()
-  @Transform(({ obj }) => obj.calle3 ?? obj.calle_3)
+  @Transform(({ obj }) => obj.calle_3 ?? obj.calle_3)
   @IsString()
-  calle3?: string | null;
+  calle_3?: string | null;
 
   @ApiPropertyOptional({ example: [1, 2], type: [Number] })
   @IsOptional()

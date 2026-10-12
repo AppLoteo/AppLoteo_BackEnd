@@ -60,7 +60,7 @@ export class Lote {
     length: 180,
     nullable: true,
   })
-  calle1!: string | null;
+  calle_1!: string | null;
 
   @Column({
     name: "calle_2",
@@ -68,7 +68,7 @@ export class Lote {
     length: 180,
     nullable: true,
   })
-  calle2!: string | null;
+  calle_2!: string | null;
 
   @Column({
     name: "calle_3",
@@ -76,7 +76,7 @@ export class Lote {
     length: 180,
     nullable: true,
   })
-  calle3!: string | null;
+  calle_3!: string | null;
 
   @OneToMany("LoteServicio", "lote")
   servicios!: LoteServicio[];

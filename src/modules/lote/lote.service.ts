@@ -155,11 +155,12 @@ async create(dto: CreateLoteDto): Promise<ResponseDTO<any>> {
           superficie: money(dto.largo) * money(dto.ancho),
           precio: money(dto.precio),
           estado: dto.estado ?? LoteEstado.LIBRE,
-          calle1: dto.calle1 ?? null,
-          calle2: dto.calle2 ?? null,
-          calle3: dto.calle3 ?? null,
+          calle_1: dto.calle_1 ?? null,
+          calle_2: dto.calle_2 ?? null,
+          calle_3: dto.calle_3 ?? null,
         });
         const saved = await manager.getRepository(Lote).save(lote);
+        /*(await manager.getRepository(Lote).save(lote)) as Lote;*/
 
         if (servicios.length > 0) {
           const loteServiciosToSave = servicios.map((s) =>
@@ -281,9 +282,9 @@ async create(dto: CreateLoteDto): Promise<ResponseDTO<any>> {
     lote.superficie = money(lote.largo) * money(lote.ancho);
     if (dto.precio !== undefined) lote.precio = money(dto.precio);
     if (dto.estado !== undefined) lote.estado = dto.estado;
-    if (dto.calle1 !== undefined) lote.calle1 = dto.calle1 ?? null;
-    if (dto.calle2 !== undefined) lote.calle2 = dto.calle2 ?? null;
-    if (dto.calle3 !== undefined) lote.calle3 = dto.calle3 ?? null;
+    if (dto.calle_1 !== undefined) lote.calle_1 = dto.calle_1 ?? null;
+    if (dto.calle_2 !== undefined) lote.calle_2 = dto.calle_2 ?? null;
+    if (dto.calle_3 !== undefined) lote.calle_3 = dto.calle_3 ?? null;
     
     let servicioIds: number[] | undefined = undefined;
     let servicios: Servicio[] = [];
