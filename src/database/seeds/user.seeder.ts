@@ -25,6 +25,7 @@ export async function seedUsers(
       apellido: "Cascardo",
       dni: "10000001",
       email: "gcascardo@hotmail.com",
+      telefono:"2266556633",      
       passwordHash: "$2b$10$LEmxqJOd9qoDw6SmsA/JF.d.tGvi7/3KqPs4RW06SYm8fNFKyR.R.",
       activo: true,
     },
@@ -34,8 +35,8 @@ export async function seedUsers(
       apellido: "Ros",
       dni: "10000002",
       email: "fros@hotmail.com",
+      telefono:"2266556633",      
       passwordHash: "$2b$10$LEmxqJOd9qoDw6SmsA/JF.d.tGvi7/3KqPs4RW06SYm8fNFKyR.R.",
-      activo: true,
     },    
     {
       roleId: cobranzaRole.id,
@@ -43,8 +44,8 @@ export async function seedUsers(
       apellido: "De Esteban",
       dni: "40000001",
       email: "mdesteban@ripsa.com",
+      telefono:"2266556633",
       passwordHash: "$2b$10$LEmxqJOd9qoDw6SmsA/JF.d.tGvi7/3KqPs4RW06SYm8fNFKyR.R.",
-      activo: true,
     }, 
     {
       roleId: ventasRole.id,
@@ -52,8 +53,8 @@ export async function seedUsers(
       apellido: "Fernadez",
       dni: "30000001",
       email: "efernandez@inmobiliaria.com",
+      telefono:"2266556633",      
       passwordHash: "$2b$10$LEmxqJOd9qoDw6SmsA/JF.d.tGvi7/3KqPs4RW06SYm8fNFKyR.R.",
-      activo: true,
     },         
     {
       roleId: clientRole.id,
@@ -61,8 +62,8 @@ export async function seedUsers(
       apellido: "Pérez",
       dni: "20000001",
       email: "juan.perez@email.com",
+      telefono:"2266556633",      
       passwordHash: "$2b$10$LEmxqJOd9qoDw6SmsA/JF.d.tGvi7/3KqPs4RW06SYm8fNFKyR.R.",
-      activo: true,
     },   
     {
       roleId: clientRole.id,
@@ -70,8 +71,8 @@ export async function seedUsers(
       apellido: "Sanz",
       dni: "20000002",
       email: "e.sanz@email.com",
+      telefono:"2266556633",      
       passwordHash: "$2b$10$LEmxqJOd9qoDw6SmsA/JF.d.tGvi7/3KqPs4RW06SYm8fNFKyR.R.",
-      activo: true,
     },
     {
       roleId: clientRole.id,
@@ -79,8 +80,8 @@ export async function seedUsers(
       apellido: "Lamas",
       dni: "20000003",
       email: "l.lamas@email.com",
+      telefono:"2266556633",      
       passwordHash: "$2b$10$LEmxqJOd9qoDw6SmsA/JF.d.tGvi7/3KqPs4RW06SYm8fNFKyR.R.",
-      activo: true,
     },    
     {
       roleId: clientRole.id,
@@ -88,8 +89,8 @@ export async function seedUsers(
       apellido: "De los Palotes",
       dni: "20000004",
       email: "j.palotes@email.com",
+      telefono:"2266556633",      
       passwordHash: "$2b$10$LEmxqJOd9qoDw6SmsA/JF.d.tGvi7/3KqPs4RW06SYm8fNFKyR.R.",
-      activo: true,
     },    
     {
       roleId: clientRole.id,
@@ -97,8 +98,8 @@ export async function seedUsers(
       apellido: "Morello",
       dni: "20000005",
       email: "m.morello@email.com",
+      telefono:"2266556633",      
       passwordHash: "$2b$10$LEmxqJOd9qoDw6SmsA/JF.d.tGvi7/3KqPs4RW06SYm8fNFKyR.R.",
-      activo: true,
     },    
   ];
 

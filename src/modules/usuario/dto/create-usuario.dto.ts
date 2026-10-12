@@ -10,11 +10,14 @@ import {
   Min,
 } from "class-validator";
 export class CreateUsuarioDto {
+<<<<<<< HEAD
   @ApiProperty({ example: 1 })
   @IsInt() 
   @Min(1) 
   roleId!: number;
 
+=======
+>>>>>>> origin/SCRUM-21
   @ApiProperty({ example: "Juan" })
   @IsString()
   @IsNotEmpty()
@@ -44,5 +47,9 @@ export class CreateUsuarioDto {
   @IsNotEmpty()
   @Length(6, 100)
   password!: string;
+<<<<<<< HEAD
   
+=======
+
+>>>>>>> origin/SCRUM-21
 }
