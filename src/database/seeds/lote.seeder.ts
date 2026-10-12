@@ -116,7 +116,7 @@ export async function seedLotes(
     // 1. Guardar o recuperar el Lote
     let lote = await repoLote.findOneBy({
       manzanaId: data.manzanaId,
-      codigo: data.codigo,
+      nombre: data.codigo,
     });
 
     if (!lote) {
