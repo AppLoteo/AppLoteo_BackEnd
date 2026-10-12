@@ -9,13 +9,11 @@ export async function seedLoteos(dataSource: DataSource): Promise<Loteo[]> {
       nombre: "Balcarce Norte",
       descripcion: "Desarrollo residencial en zona norte",
       ubicacion: "Balcarce, Buenos Aires",
-      activo: true,
     },
     {
       nombre: "Sierra Mirador",
       descripcion: "Desarrollo residencial sobre Sierra Sur",
       ubicacion: "Balcarce, Buenos Aires",
-      activo: true,
     },    
   ];
 

@@ -11,6 +11,7 @@ import {
 } from "class-validator";
 export class CreateUsuarioDto {
   @ApiProperty({ example: 1 })
+  @IsNotEmpty()
   @IsInt() 
   @Min(1) 
   roleId!: number;
@@ -33,9 +34,13 @@ export class CreateUsuarioDto {
   @Length(5, 20)
   dni!: string;
 
-  @ApiProperty({ example: "juan@example.com" }) @IsEmail() email!: string;
-  @ApiPropertyOptional({ example: "2264123456" })
-  @IsOptional()
+  @ApiProperty({ example: "juan@example.com" }) 
+  @IsNotEmpty()
+  @IsEmail() 
+  email!: string;
+
+  @ApiProperty({ example: "2264123456", type: String })
+  @IsNotEmpty()
   @IsString()
   telefono?: string | null;
 
