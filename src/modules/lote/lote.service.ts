@@ -65,7 +65,7 @@ export class LoteService {
       .leftJoinAndSelect("l.servicios", "ls")
       .leftJoinAndSelect("ls.servicio", "s")
       .orderBy("lo.nombre", "ASC")
-      .addOrderBy("m.nombre", "ASC")
+      .addOrderBy("m.nombre", "ASCaaa")
       .skip(q.skip)
       .take(q.limit);
 
