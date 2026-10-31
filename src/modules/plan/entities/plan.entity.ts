@@ -21,8 +21,9 @@ export class PlanPago {
   @Column({ type: "decimal", precision: 8, scale: 2, default: 0 })
   interes!: number;
 
-  @Column({ default: false })
-  personalizado!: boolean;
+  // Bonificacion (descuento) aplicada al precio de lista, en porcentaje.
+  @Column({ type: "decimal", precision: 8, scale: 2, default: 0 })
+  bonificaciones!: number;
 
   @CreateDateColumn({ name: "created_at", type: "datetime", precision: 6 })
   createdAt!: Date;

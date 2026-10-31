@@ -54,6 +54,17 @@ export class Lote {
   @Column({ type: "enum", enum: LoteEstado, default: LoteEstado.LIBRE })
   estado!: LoteEstado;
 
+  // Dinero tomado como seña/reserva (en US$). Mientras el lote está
+  // reservado, el valor de venta efectivo del lote es: precio - montoReserva.
+  @Column({
+    name: "monto_reserva",
+    type: "decimal",
+    precision: 16,
+    scale: 2,
+    default: 0,
+  })
+  montoReserva!: number;
+
   @Column({
     name: "calle_1",
     type: "varchar",
@@ -77,6 +88,14 @@ export class Lote {
     nullable: true,
   })
   calle_3!: string | null;
+
+  @Column({
+    name: "parcela",
+    type: "varchar",
+    length: 100,
+    nullable: true,
+  })
+  parcela!: string | null;
 
   @OneToMany("LoteServicio", "lote")
   servicios!: LoteServicio[];

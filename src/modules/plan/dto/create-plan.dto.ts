@@ -1,6 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import {
-  IsBoolean,
   IsInt,
   IsNotEmpty,
   IsNumber,
@@ -12,13 +11,13 @@ import {
 } from "class-validator";
 
 export class CreatePlanDto {
-  @ApiProperty({ example: "48 cuotas" })
+  @ApiProperty({ example: "plan24" })
   @IsString()
   @IsNotEmpty()
   @Length(2, 150)
   nombre!: string;
 
-  @ApiProperty({ example: 48 })
+  @ApiProperty({ example: 24 })
   @IsInt()
   @Min(0)
   cantidadCuotas!: number;
@@ -29,8 +28,10 @@ export class CreatePlanDto {
   @Max(1000)
   interes!: number;
 
-  @ApiPropertyOptional({ example: false })
+  @ApiPropertyOptional({ example: 0 })
   @IsOptional()
-  @IsBoolean()
-  personalizado?: boolean;
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  bonificaciones?: number;
 }

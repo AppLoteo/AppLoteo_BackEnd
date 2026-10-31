@@ -40,14 +40,22 @@ export class LoteService {
     const servicios = (lot.servicios ?? [])
       .map((item) => item.servicio)
       .filter(Boolean);
+    const montoReserva = Number(lot.montoReserva || 0);
+    const precio = Number(lot.precio || 0);
     return {
       ...lot,
       servicios,
+      montoReserva,
+      // Valor de venta efectivo: al precio del lote se le descuenta la seña
+      // tomada en la reserva (si no hay reserva, es igual al precio).
+      precioVenta: money(Math.max(0, precio - montoReserva)),
       displayStatus: this.statusLabel(lot.estado),
       comprador: sale
         ? `${sale.comprador.nombre} ${sale.comprador.apellido}`
         : null,
       compradorDni: sale?.comprador.dni ?? null,
+      compradorTelefono1: (sale?.comprador as any)?.telefono ?? null,
+      compradorTelefono2: (sale?.comprador as any)?.telefono2 ?? null,
     };
   }
 
@@ -146,19 +154,48 @@ export class LoteService {
 
     try {
       const id = await this.dataSource.transaction(async (manager) => {
-        const lote = manager.getRepository(Lote).create({
-          manzanaId: dto.manzanaId,
-          nombre: dto.nombre,
-          largo: money(dto.largo),
-          ancho: money(dto.ancho),
-          superficie: money(dto.largo) * money(dto.ancho),
-          precio: money(dto.precio),
-          estado: dto.estado ?? LoteEstado.LIBRE,
-          calle_1: dto.calle_1 ?? null,
-          calle_2: dto.calle_2 ?? null,
-          calle_3: dto.calle_3 ?? null,
+        const loteRepo = manager.getRepository(Lote);
+
+        // Si existe un lote con el mismo nombre en la misma manzana pero
+        // fue eliminado (soft-delete), lo recuperamos y lo pisamos con los
+        // datos nuevos. Asi se puede volver a crear un lote con un nombre
+        // que antes se habia borrado, sin chocar con el indice unico.
+        const eliminado = await loteRepo.findOne({
+          where: { manzanaId: dto.manzanaId, nombre: dto.nombre },
+          withDeleted: true,
         });
-        const saved = await manager.getRepository(Lote).save(lote);
+
+        let lote: Lote;
+        if (eliminado && eliminado.deletedAt) {
+          lote = eliminado;
+          lote.deletedAt = undefined;
+          lote.largo = money(dto.largo);
+          lote.ancho = money(dto.ancho);
+          lote.superficie = money(dto.largo) * money(dto.ancho);
+          lote.precio = money(dto.precio);
+          lote.estado = dto.estado ?? LoteEstado.LIBRE;
+          lote.calle_1 = dto.calle_1 ?? null;
+          lote.calle_2 = dto.calle_2 ?? null;
+          lote.calle_3 = dto.calle_3 ?? null;
+          lote.parcela = dto.parcela ?? null;
+          // Limpiamos los servicios viejos del lote recuperado.
+          await manager.getRepository(LoteServicio).delete({ loteId: lote.id });
+        } else {
+          lote = loteRepo.create({
+            manzanaId: dto.manzanaId,
+            nombre: dto.nombre,
+            largo: money(dto.largo),
+            ancho: money(dto.ancho),
+            superficie: money(dto.largo) * money(dto.ancho),
+            precio: money(dto.precio),
+            estado: dto.estado ?? LoteEstado.LIBRE,
+            calle_1: dto.calle_1 ?? null,
+            calle_2: dto.calle_2 ?? null,
+            calle_3: dto.calle_3 ?? null,
+            parcela: dto.parcela ?? null,
+          });
+        }
+        const saved = await loteRepo.save(lote);
         /*(await manager.getRepository(Lote).save(lote)) as Lote;*/
 
         if (servicios.length > 0) {
@@ -284,6 +321,7 @@ export class LoteService {
     if (dto.calle_1 !== undefined) lote.calle_1 = dto.calle_1 ?? null;
     if (dto.calle_2 !== undefined) lote.calle_2 = dto.calle_2 ?? null;
     if (dto.calle_3 !== undefined) lote.calle_3 = dto.calle_3 ?? null;
+    if (dto.parcela !== undefined) lote.parcela = dto.parcela ?? null;
     
     let servicioIds: number[] | undefined = undefined;
     let servicios: Servicio[] = [];

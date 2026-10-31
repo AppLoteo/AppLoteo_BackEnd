@@ -13,6 +13,7 @@ import { Lote } from "../../modules/lote/entities/lote.entity.js";
 import { Servicio } from "../../modules/servicio/entities/servicio.entity.js";
 import { LoteServicio } from "../../modules/lote-servicio/entities/lote-servicio.entity.js";
 import { MedioPago } from "../../modules/medio/entities/medio.entity.js";
+import { PlanPago } from "../../modules/plan/entities/plan.entity.js";
 
 // Seeders
 import { seedRoles } from "./role.seeder.js";
@@ -22,6 +23,7 @@ import { seedManzanas } from "./manzana.seeder.js";
 import { seedLotes } from "./lote.seeder.js";
 import { seedServicios } from "./servicio.seeder.js";
 import { seedMediosPago } from "./medio-pago.seeder.js";
+import { seedPlanesPago } from "./planes-pago.seed.js";
 
 const AppDataSource = new DataSource({
   type: "mysql",
@@ -30,7 +32,17 @@ const AppDataSource = new DataSource({
   username: process.env.DB_USERNAME || "root",
   password: process.env.DB_PASSWORD || "",
   database: process.env.DB_DATABASE || "loteo_balcarce_norte",
-  entities: [Role, User, Loteo, Manzana, Lote, Servicio, LoteServicio, MedioPago],
+  entities: [
+    Role,
+    User,
+    Loteo,
+    Manzana,
+    Lote,
+    Servicio,
+    LoteServicio,
+    MedioPago,
+    PlanPago,
+  ],
   synchronize: false,
 });
 
@@ -60,7 +72,10 @@ async function run() {
     await seedLotes(AppDataSource, manzanas); 
 
     console.log("7/7 Ejecutando Seeder de Medios de Pago...");
-    await seedMediosPago(AppDataSource);        
+    await seedMediosPago(AppDataSource);  
+    
+    console.log("8/8 Ejecutando Seeder de Planes de Pago...");
+    await seedPlanesPago(AppDataSource);        
 
 
     console.log("\n✅ ¡Todos los seeders se ejecutaron con éxito!");

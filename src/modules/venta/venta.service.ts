@@ -12,6 +12,7 @@ import { Lote, LoteEstado } from "../lote/entities/lote.entity.js";
 import { PlanPago } from "../plan/entities/plan.entity.js";
 import { User } from "../usuario/entities/user.entity.js";
 import { Cuota, CuotaEstado } from "../cuota/entities/cuota.entity.js";
+import { Reserva, ReservaEstado } from "../reserva/entities/reserva.entity.js";
 import { CreateVentaDto } from "./dto/create-venta.dto.js";
 import { UpdateVentaDto } from "./dto/update-venta.dto.js";
 import { ResponseDTO } from "../../common/dto/response.dto.js";
@@ -27,6 +28,7 @@ export class VentaService {
     @InjectRepository(PlanPago) private readonly planes: Repository<PlanPago>,
     @InjectRepository(User) private readonly users: Repository<User>,
     @InjectRepository(Cuota) private readonly cuotas: Repository<Cuota>,
+    @InjectRepository(Reserva) private readonly reservas: Repository<Reserva>,
     private readonly ds: DataSource,
   ) {}
 
@@ -38,6 +40,7 @@ export class VentaService {
       .leftJoinAndSelect("v.lote", "l")
       .leftJoinAndSelect("l.manzana", "m")
       .leftJoinAndSelect("v.planPago", "pp")
+      .leftJoinAndSelect("v.pagoMedio", "pm")
       .orderBy("v.id", "DESC")
       .skip(q.skip)
       .take(q.limit);
@@ -61,6 +64,7 @@ export class VentaService {
         "lote.manzana",
         "lote.manzana.loteo",
         "planPago",
+        "pagoMedio",
       ],
     });
     if (!v) throw new NotFoundException("Venta no encontrada");
@@ -107,6 +111,7 @@ export class VentaService {
     const anticipo = money(dto.anticipo ?? 0);
     const financiado = money(dto.importeFinanciado ?? precioFinal - anticipo);
     const cantidad = Number(dto.cantidadCuotas ?? plan?.cantidadCuotas ?? 0);
+    const interes = money(dto.interes ?? (plan as any)?.interes ?? 0);
     if (financiado < 0)
       throw new BadRequestException(
         "El importe financiado no puede ser negativo",
@@ -118,6 +123,7 @@ export class VentaService {
           loteId: lote.id,
           vendedorId: vendedor.id,
           planPagoId: plan?.id ?? null,
+          pagoMedioId: dto.pagoMedioId ?? null,
           fechaVenta,
           fechaBoleto: dto.fechaBoleto ?? null,
           precioLista,
@@ -129,11 +135,14 @@ export class VentaService {
           cantidadCuotas: cantidad,
           formatoPago: dto.formatoPago ?? null,
           garante1: dto.garante1 ?? null,
+          garante2: dto.garante2 ?? null,
+          garante3: dto.garante3 ?? null,
           estado: dto.estado ?? VentaEstado.ACTIVA,
         });
         const saved = await m.getRepository(Venta).save(venta);
         if (cantidad > 0) {
-          const importe = money(financiado / cantidad);
+          const totalConInteres = money(financiado * (1 + interes / 100));
+          const importe = money(totalConInteres / cantidad);
           for (let i = 1; i <= cantidad; i++) {
             const venc = addMonths(
               dto.fechaPrimerVencimiento ?? dto.fechaBoleto ?? fechaVenta,
@@ -152,7 +161,15 @@ export class VentaService {
           }
         }
         lote.estado = LoteEstado.VENDIDO;
+        lote.montoReserva = 0;
         await m.getRepository(Lote).save(lote);
+        // Si el lote estaba reservado, la reserva activa pasa a "CONVERTIDA".
+        await m
+          .getRepository(Reserva)
+          .update(
+            { loteId: lote.id, estado: ReservaEstado.ACTIVA },
+            { estado: ReservaEstado.CONVERTIDA },
+          );
         return saved.id;
       })
       .then((ventaId) => this.getById(ventaId, user));
