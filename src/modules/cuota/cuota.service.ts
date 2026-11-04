@@ -4,12 +4,14 @@ import {
   Injectable,
   InternalServerErrorException,
   NotFoundException,
+  UnauthorizedException,
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import { ResponseDTO } from "../../common/dto/response.dto.js";
 import { resolveOrder, ensureUpdateData } from "../../common/utils/crud.js";
 import { Cuota } from "./entities/cuota.entity.js";
+import { Venta } from "../venta/entities/venta.entity.js";
 import { CreateCuotaDto } from "./dto/create-cuota.dto.js";
 import { UpdateCuotaDto } from "./dto/update-cuota.dto.js";
 
@@ -17,6 +19,7 @@ import { UpdateCuotaDto } from "./dto/update-cuota.dto.js";
 export class CuotaService {
   constructor(
     @InjectRepository(Cuota) private readonly repository: Repository<Cuota>,
+    @InjectRepository(Venta) private readonly ventas: Repository<Venta>,
   ) {}
 
   async findAll(
@@ -47,6 +50,52 @@ export class CuotaService {
     return {
       statusCode: HttpStatus.OK,
       message: "Cuota obtenido correctamente",
+      data,
+    };
+  }
+
+  // Cuotas de todas las ventas del cliente autenticado.
+  async misCuotas(user: any): Promise<ResponseDTO<any[]>> {
+    if (!user?.id) throw new UnauthorizedException("Usuario no válido");
+    const ventas = await this.ventas.find({
+      where: { compradorId: user.id },
+      relations: ["lote", "lote.manzana", "lote.manzana.loteo"],
+    });
+    const out: any[] = [];
+    for (const v of ventas) {
+      const cuotas = await this.repository.find({
+        where: { ventaId: v.id },
+        order: { numero: "ASC" },
+      });
+      for (const c of cuotas)
+        out.push({
+          ...c,
+          ventaId: v.id,
+          loteNombre: v.lote?.nombre ?? null,
+          manzanaNombre: v.lote?.manzana?.nombre ?? null,
+          loteoNombre: v.lote?.manzana?.loteo?.nombre ?? null,
+        });
+    }
+    return {
+      statusCode: HttpStatus.OK,
+      message: "Cuotas del cliente obtenidas correctamente",
+      data: out,
+    };
+  }
+
+  // Cuotas de una venta puntual (admin / cobranza / ventas / el propio cliente).
+  async porVenta(ventaId: number, user?: any): Promise<ResponseDTO<any[]>> {
+    const venta = await this.ventas.findOne({ where: { id: ventaId } });
+    if (!venta) throw new NotFoundException("Venta no encontrada");
+    if (user?.role === "CLIENTE" && venta.compradorId !== user.id)
+      throw new UnauthorizedException("No podés consultar otra venta");
+    const data = await this.repository.find({
+      where: { ventaId },
+      order: { numero: "ASC" },
+    });
+    return {
+      statusCode: HttpStatus.OK,
+      message: "Cuotas de la venta obtenidas correctamente",
       data,
     };
   }

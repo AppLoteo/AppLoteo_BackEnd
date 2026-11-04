@@ -5,7 +5,8 @@ USE loteo_balcarce_norte;
 CREATE TABLE IF NOT EXISTS roles (
   id INT AUTO_INCREMENT PRIMARY KEY,
   nombre VARCHAR(50) NOT NULL UNIQUE,
-  descripcion VARCHAR(255) NULL
+  descripcion VARCHAR(255) NULL,
+  deleted_at DATETIME(6) NULL
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS loteos (
@@ -44,7 +45,8 @@ CREATE TABLE IF NOT EXISTS manzanas (
 CREATE TABLE IF NOT EXISTS servicios (
   id INT AUTO_INCREMENT PRIMARY KEY,
   nombre VARCHAR(120) NOT NULL UNIQUE,
-  activo TINYINT(1) NOT NULL DEFAULT 1
+  activo TINYINT(1) NOT NULL DEFAULT 1,
+  deleted_at DATETIME(6) NULL
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS lotes (
@@ -56,6 +58,7 @@ CREATE TABLE IF NOT EXISTS lotes (
   superficie DECIMAL(14,2) NOT NULL DEFAULT 0,
   precio DECIMAL(16,2) NOT NULL DEFAULT 0,
   estado ENUM('LIBRE','RESERVADO','VENDIDO') NOT NULL DEFAULT 'LIBRE',
+  monto_reserva DECIMAL(16,2) NOT NULL DEFAULT 0,
   direccion VARCHAR(180) NULL,
   entre_calle_1 VARCHAR(180) NULL,
   entre_calle_2 VARCHAR(180) NULL,
@@ -85,7 +88,8 @@ CREATE TABLE IF NOT EXISTS planes_pago (
   cantidad_cuotas INT NOT NULL DEFAULT 0,
   interes DECIMAL(8,2) NOT NULL DEFAULT 0,
   personalizado TINYINT(1) NOT NULL DEFAULT 0,
-  activo TINYINT(1) NOT NULL DEFAULT 1
+  activo TINYINT(1) NOT NULL DEFAULT 1,
+  deleted_at DATETIME(6) NULL
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS usuarios (
@@ -180,6 +184,7 @@ CREATE TABLE IF NOT EXISTS pagos (
   observaciones TEXT NULL,
   comprobante_url VARCHAR(500) NULL,
   created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  deleted_at DATETIME(6) NULL,
   KEY ix_pagos_venta (venta_id),
   KEY ix_pagos_usuario (usuario_id),
   KEY ix_pagos_fecha (fecha_pago),
@@ -218,4 +223,43 @@ CREATE TABLE IF NOT EXISTS pago_medios (
     REFERENCES pagos(id) ON DELETE CASCADE,
   CONSTRAINT fk_pago_medios_medio FOREIGN KEY (medio_pago_id)
     REFERENCES medios_pago(id) ON DELETE RESTRICT
+) ENGINE=InnoDB;
+
+-- Reservas de lotes (toma de seña en dólares; el lote queda "Reservado")
+CREATE TABLE IF NOT EXISTS reservas (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  lote_id INT NOT NULL,
+  cliente_id INT NOT NULL,
+  vendedor_id INT NOT NULL,
+  monto DECIMAL(16,2) NOT NULL DEFAULT 0,
+  precio_lote DECIMAL(16,2) NOT NULL DEFAULT 0,
+  fecha_reserva DATE NOT NULL,
+  vencimiento DATE NULL,
+  observaciones TEXT NULL,
+  estado ENUM('ACTIVA','CONVERTIDA','CANCELADA') NOT NULL DEFAULT 'ACTIVA',
+  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
+    ON UPDATE CURRENT_TIMESTAMP(6),
+  deleted_at DATETIME(6) NULL,
+  KEY ix_reservas_lote (lote_id),
+  KEY ix_reservas_cliente (cliente_id),
+  KEY ix_reservas_vendedor (vendedor_id),
+  CONSTRAINT fk_reservas_lote FOREIGN KEY (lote_id)
+    REFERENCES lotes(id) ON DELETE RESTRICT,
+  CONSTRAINT fk_reservas_cliente FOREIGN KEY (cliente_id)
+    REFERENCES usuarios(id) ON DELETE RESTRICT,
+  CONSTRAINT fk_reservas_vendedor FOREIGN KEY (vendedor_id)
+    REFERENCES usuarios(id) ON DELETE RESTRICT
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS password_resets (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  token VARCHAR(128) NOT NULL UNIQUE,
+  expires_at DATETIME NOT NULL,
+  used TINYINT(1) NOT NULL DEFAULT 0,
+  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  KEY ix_password_resets_user (user_id),
+  CONSTRAINT fk_password_resets_user FOREIGN KEY (user_id)
+    REFERENCES usuarios(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;

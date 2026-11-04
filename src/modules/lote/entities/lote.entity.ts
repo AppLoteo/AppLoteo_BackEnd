@@ -78,6 +78,14 @@ export class Lote {
   })
   calle_3!: string | null;
 
+  @Column({
+    name: "parcela",
+    type: "varchar",
+    length: 100,
+    nullable: true,
+  })
+  parcela!: string | null;
+
   @OneToMany("LoteServicio", "lote")
   servicios!: LoteServicio[];
 

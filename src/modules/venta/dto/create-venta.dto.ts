@@ -24,6 +24,11 @@ export class CreateVentaDto {
   @IsInt()
   @Min(1)
   planPagoId?: number | null;
+  @ApiPropertyOptional({ example: 1 })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  pagoMedioId?: number | null;
   @ApiProperty({ example: "2026-10-02" }) @IsDateString() fechaVenta!: string;
   @ApiPropertyOptional({ example: "2026-10-02" })
   @IsOptional()
@@ -64,6 +69,11 @@ export class CreateVentaDto {
   @IsInt()
   @Min(0)
   cantidadCuotas?: number;
+  @ApiPropertyOptional({ example: 0, description: "Interés total sobre el importe financiado, en %" })
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  interes?: number;
   @ApiPropertyOptional({ example: "20% anticipo + 36 cuotas" })
   @IsOptional()
   @IsString()

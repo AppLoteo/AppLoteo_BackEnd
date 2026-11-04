@@ -11,6 +11,7 @@ import {
 import { Lote } from "../../lote/entities/lote.entity.js";
 import { PlanPago } from "../../plan/entities/plan.entity.js";
 import { User } from "../../usuario/entities/user.entity.js";
+import { MedioPago } from "../../medio/entities/medio.entity.js";
 
 export enum VentaEstado {
   ACTIVA = "ACTIVA",
@@ -46,6 +47,18 @@ export class Venta {
   })
   @JoinColumn({ name: "plan_pago_id" })
   planPago!: PlanPago | null;
+
+  // Medio de pago acordado para la venta (opcional). Se usa en Cobranzas
+  // para preseleccionar el medio al registrar un cobro.
+  @Column({ name: "pago_medio_id", type: "int", nullable: true })
+  pagoMedioId!: number | null;
+  @ManyToOne(() => MedioPago, {
+    eager: true,
+    nullable: true,
+    onDelete: "SET NULL",
+  })
+  @JoinColumn({ name: "pago_medio_id" })
+  pagoMedio!: MedioPago | null;
 
   @Column({ name: "fecha_venta", type: "date" }) fechaVenta!: string;
   @Column({ name: "fecha_boleto", type: "date", nullable: true }) fechaBoleto!:

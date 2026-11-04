@@ -10,12 +10,12 @@ export class PaginationDto {
   @Min(0, { message: "skip no puede ser negativo" })
   skip = 0;
 
-  @ApiPropertyOptional({ example: 10, minimum: 1, maximum: 100, default: 10 })
+  @ApiPropertyOptional({ example: 10, minimum: 1, maximum: 100000, default: 10 })
   @IsOptional()
   @Type(() => Number)
   @IsInt({ message: "limit debe ser un número entero" })
   @Min(1, { message: "limit debe ser mayor a 0" })
-  @Max(100, { message: "limit no puede ser mayor a 100" })
+  @Max(100000, { message: "limit no puede ser mayor a 100000" })
   limit = 10;
 
   @ApiPropertyOptional({

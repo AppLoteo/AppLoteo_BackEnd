@@ -70,6 +70,11 @@ export class CreateLoteDto {
   @IsString()
   calle_3?: string | null;
 
+  @ApiPropertyOptional({ example: "12" })
+  @IsOptional()
+  @IsString()
+  parcela?: string | null;
+
   @ApiPropertyOptional({ example: [1, 2], type: [Number] })
   @IsOptional()
   @IsArray()

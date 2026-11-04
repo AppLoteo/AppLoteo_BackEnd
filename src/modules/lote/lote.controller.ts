@@ -38,7 +38,7 @@ export class LoteController {
   constructor(private readonly service: LoteService) {}
 
   @Get()
-  @Roles("ADMIN", "VENTAS")
+  @Roles("ADMIN", "VENTAS", "COBRANZA")
   @ApiOperation({ summary: "Listar lotes con filtros" })
   @ApiQuery({ name: "manzanaId", required: false, type: Number })
   @ApiQuery({ name: "loteoId", required: false, type: Number })
@@ -56,7 +56,7 @@ export class LoteController {
   }
 
   @Get(":id")
-  @Roles("ADMIN", "VENTAS")
+  @Roles("ADMIN", "VENTAS", "COBRANZA")
   @ApiOperation({ summary: "Obtener lote por ID" })
   @ApiParam({ name: "id", type: Number })
   getById(@Param("id", ParseIntPipe) id: number) {
