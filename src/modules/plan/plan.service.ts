@@ -20,7 +20,7 @@ export class PlanService {
     private readonly repository: Repository<PlanPago>,
   ) {}
 
-  async findAll(
+  /*async findAll(
     skip = 0,
     limit = 10,
     orderby?: string,
@@ -36,7 +36,48 @@ export class PlanService {
       message: "planes de pago obtenidos correctamente",
       data,
     };
+  }*/
+  async findAll(
+    skip = 0,
+    limit = 10,
+    orderby?: string,
+  ): Promise<ResponseDTO<PlanPago[]>> {
+    console.log("➡️ Entró a findAll del servicio");
+    // 1. Obtenemos el total de registros de forma segura con await
+    const totalCount = await this.repository.count();
+    console.log("➡️ Conteo obtenido:", totalCount); // <-- Y esto
+
+    // 2. Si no hay registros, puedes retornar una respuesta vacía de inmediato
+    if (totalCount === 0) {
+      return {
+        statusCode: HttpStatus.OK,
+        message: "No se encontraron planes de pago",
+        data: [],
+      };
+    }
+
+    // 3. Si prefieres lanzar una excepción cuando el límite pedido excede el total:
+    if (limit > totalCount) {
+      throw new BadRequestException(
+        `El límite solicitado (${limit}) supera el número máximo de registros existentes (${totalCount}).`
+      );
+    }
+
+    // 4. Resolvemos el orden y buscamos los datos con await
+    const order = resolveOrder(this.repository, orderby);
+    const data = await this.repository.find({
+      skip,
+      take: limit,
+      ...(order ? { order } : {}),
+    });
+
+    return {
+      statusCode: HttpStatus.OK,
+      message: "planes de pago obtenidos correctamente",
+      data,
+    };
   }
+  
 
   async getById(id: number): Promise<ResponseDTO<PlanPago>> {
     const data = await this.repository.findOne({ where: { id } });
