@@ -10,6 +10,8 @@ export function publicUser(user: User) {
     dni: user.dni,
     email: user.email,
     telefono: user.telefono,
-  
+    telefono2: user.telefono2,
+    email2: user.email2,
+    domicilio: user.domicilio,
   };
 }
