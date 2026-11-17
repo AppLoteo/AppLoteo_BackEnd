@@ -7,10 +7,10 @@ export async function seedRoles(dataSource: DataSource): Promise<Role[]> {
   const rolesData = [
     { nombre: "ADMIN", descripcion: "ADMIN del sistema" },
     { nombre: "VENTAS", descripcion: "Vendedor de lotes" },
-    { nombre: "COBRANZA", descripcion: "Cobrador de lotes" },    
+    { nombre: "COBRANZA", descripcion: "Cobrador de lotes" },
+    { nombre: "VENTAS_COBRANZA", descripcion: "Ventas y cobranzas" },
     { nombre: "CLIENTE", descripcion: "Cliente comprador de lotes" },
-    { nombre: "REPORTES", descripcion: "Reporte de lotes" },    
-
+    { nombre: "REPORTES", descripcion: "Reporte de lotes" },
   ];
 
   const roles: Role[] = [];

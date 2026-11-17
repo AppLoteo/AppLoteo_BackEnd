@@ -55,6 +55,7 @@ async function main() {
       ["ADMIN", "Acceso completo"],
       ["COBRANZA", "Gestión de cobranzas"],
       ["VENTA", "Gestión de ventas"],
+      ["VENTAS_COBRANZA", "Gestión de ventas y cobranzas"],
       ["CLIENTE", "Acceso al perfil propio"],
     ] as const) {
       if (!(await rr.findOneBy({ nombre }))) {
@@ -81,7 +82,6 @@ async function main() {
           telefono: null,
           passwordHash: await bcrypt.hash(pass, 12),
           roleId: role.id,
-         
         });
         await ur.save(u);
       }
