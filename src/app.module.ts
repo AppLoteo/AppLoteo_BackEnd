@@ -78,7 +78,7 @@ import { PasswordReset } from "./modules/cuenta/entities/password-reset.entity.j
           Reserva,
           PasswordReset,
         ],
-        synchronize: true,
+        synchronize: false,
       }),
     }),
     JwtModule.registerAsync({
