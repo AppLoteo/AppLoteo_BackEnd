@@ -20,7 +20,8 @@ import {
 } from "@nestjs/swagger";
 import { ReservaService } from "./reserva.service.js";
 import { CreateReservaDto } from "./dto/create-reserva.dto.js";
-import { PaginationDto } from "../../common/dto/pagination.dto.js";
+import { UpdateReservaDto } from "./dto/update-reserva.dto.js";
+import { FilterReservaDto } from "./dto/filter-reserva.dto.js";
 import { AuthGuard } from "../../common/guards/auth.guard.js";
 import { RolesGuard } from "../../common/guards/roles.guard.js";
 import { Roles } from "../../common/decorators/roles.decorator.js";
@@ -35,7 +36,7 @@ export class ReservaController {
   @Get()
   @Roles("ADMIN", "VENTA", "COBRANZA", "CLIENTE")
   @ApiOperation({ summary: "Listar reservas" })
-  findAll(@Query() q: PaginationDto, @Req() req: any) {
+  findAll(@Query() q: FilterReservaDto, @Req() req: any) {
     return this.service.findAll(q, req.user);
   }
 
@@ -53,6 +54,19 @@ export class ReservaController {
   @ApiBody({ type: CreateReservaDto })
   create(@Body() dto: CreateReservaDto, @Req() req: any) {
     return this.service.create(dto, req.user);
+  }
+
+  @Patch(":id")
+  @Roles("ADMIN")
+  @ApiOperation({ summary: "Modificar una reserva (solo Administrador)" })
+  @ApiParam({ name: "id", type: Number })
+  @ApiBody({ type: UpdateReservaDto })
+  update(
+    @Param("id", ParseIntPipe) id: number,
+    @Body() dto: UpdateReservaDto,
+    @Req() req: any,
+  ) {
+    return this.service.update(id, dto, req.user);
   }
 
   @Patch(":id/cancelar")

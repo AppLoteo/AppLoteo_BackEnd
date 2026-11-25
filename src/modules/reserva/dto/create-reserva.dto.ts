@@ -19,26 +19,32 @@ export class CreateReservaDto {
   @Min(1)
   clienteId!: number;
 
-  @ApiPropertyOptional({ example: 1, description: "Vendedor (por defecto, el usuario logueado)" })
+  @ApiProperty({ example: 1, description: "Plan de pago seleccionado" })
+  @IsInt()
+  @Min(1)
+  planesPagoId!: number;
+
+  @ApiPropertyOptional({
+    example: 1,
+    description: "Vendedor (por defecto, el usuario logueado)",
+  })
   @IsOptional()
   @IsInt()
   @Min(1)
   vendedorId?: number;
 
-  @ApiProperty({ example: 2000, description: "Monto tomado como seña, en dólares (US$)" })
+  @ApiProperty({ example: 2000, description: "Importe de la reserva" })
   @IsNumber()
-  @Min(0)
+  @Min(0.01)
   monto!: number;
 
-  @ApiPropertyOptional({ example: "2026-10-18" })
-  @IsOptional()
+  @ApiProperty({ example: "2026-10-18" })
   @IsDateString()
-  fechaReserva?: string;
+  fechaReserva!: string;
 
-  @ApiPropertyOptional({ example: "2026-11-18" })
-  @IsOptional()
+  @ApiProperty({ example: "2026-11-18" })
   @IsDateString()
-  vencimiento?: string | null;
+  vencimiento!: string;
 
   @ApiPropertyOptional({ example: "Reserva con seña de US$ 2.000" })
   @IsOptional()

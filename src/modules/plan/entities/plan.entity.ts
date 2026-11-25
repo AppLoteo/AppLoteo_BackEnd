@@ -25,6 +25,9 @@ export class PlanPago {
   @Column({ type: "decimal", precision: 8, scale: 2, default: 0 })
   bonificaciones!: number;
 
+  @Column({ type: "decimal", precision: 16, scale: 2, default: 0 })
+  anticipo!: number;
+
   @CreateDateColumn({ name: "created_at", type: "datetime", precision: 6 })
   createdAt!: Date;
 

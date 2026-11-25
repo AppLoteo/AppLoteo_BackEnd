@@ -34,4 +34,10 @@ export class CreatePlanDto {
   @Min(0)
   @Max(100)
   bonificaciones?: number;
+
+  @ApiPropertyOptional({ example: 0 })
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  anticipo?: number;
 }

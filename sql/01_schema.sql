@@ -87,6 +87,8 @@ CREATE TABLE IF NOT EXISTS planes_pago (
   nombre VARCHAR(150) NOT NULL UNIQUE,
   cantidad_cuotas INT NOT NULL DEFAULT 0,
   interes DECIMAL(8,2) NOT NULL DEFAULT 0,
+  bonificaciones DECIMAL(8,2) NOT NULL DEFAULT 0,
+  anticipo DECIMAL(16,2) NOT NULL DEFAULT 0,
   personalizado TINYINT(1) NOT NULL DEFAULT 0,
   activo TINYINT(1) NOT NULL DEFAULT 1,
   deleted_at DATETIME(6) NULL
@@ -236,7 +238,17 @@ CREATE TABLE IF NOT EXISTS reservas (
   fecha_reserva DATE NOT NULL,
   vencimiento DATE NULL,
   observaciones TEXT NULL,
-  estado ENUM('ACTIVA','CONVERTIDA','CANCELADA') NOT NULL DEFAULT 'ACTIVA',
+  planes_pago INT NULL,
+  cantidad_cuotas INT NOT NULL DEFAULT 0,
+  interes DECIMAL(8,2) NOT NULL DEFAULT 0,
+  bonificacion_importe DECIMAL(16,2) NOT NULL DEFAULT 0,
+  bonificacion_porcentaje DECIMAL(8,2) NOT NULL DEFAULT 0,
+  importe_financiado DECIMAL(16,2) NOT NULL DEFAULT 0,
+  valor_cuota DECIMAL(16,2) NOT NULL DEFAULT 0,
+  importe_interes DECIMAL(16,2) NOT NULL DEFAULT 0,
+  anticipo DECIMAL(16,2) NOT NULL DEFAULT 0,
+  importe_total_a_pagar DECIMAL(16,2) NOT NULL DEFAULT 0,
+  estado ENUM('ACTIVA','VENCIDA','CONVERTIDA','CANCELADA') NOT NULL DEFAULT 'ACTIVA',
   created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
     ON UPDATE CURRENT_TIMESTAMP(6),
@@ -244,12 +256,15 @@ CREATE TABLE IF NOT EXISTS reservas (
   KEY ix_reservas_lote (lote_id),
   KEY ix_reservas_cliente (cliente_id),
   KEY ix_reservas_vendedor (vendedor_id),
+  KEY ix_reservas_plan (planes_pago),
   CONSTRAINT fk_reservas_lote FOREIGN KEY (lote_id)
     REFERENCES lotes(id) ON DELETE RESTRICT,
   CONSTRAINT fk_reservas_cliente FOREIGN KEY (cliente_id)
     REFERENCES usuarios(id) ON DELETE RESTRICT,
   CONSTRAINT fk_reservas_vendedor FOREIGN KEY (vendedor_id)
-    REFERENCES usuarios(id) ON DELETE RESTRICT
+    REFERENCES usuarios(id) ON DELETE RESTRICT,
+  CONSTRAINT fk_reservas_plan FOREIGN KEY (planes_pago)
+    REFERENCES planes_pago(id) ON DELETE RESTRICT
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS password_resets (

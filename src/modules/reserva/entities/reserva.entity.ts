@@ -9,13 +9,15 @@ import {
   UpdateDateColumn,
 } from "typeorm";
 import { Lote } from "../../lote/entities/lote.entity.js";
+import { PlanPago } from "../../plan/entities/plan.entity.js";
 import { User } from "../../usuario/entities/user.entity.js";
 
 // Estado en el que puede estar una reserva.
 export enum ReservaEstado {
-  ACTIVA = "ACTIVA", // la reserva está vigente, el lote queda "Reservado"
-  CONVERTIDA = "CONVERTIDA", // la reserva se transformó en una venta
-  CANCELADA = "CANCELADA", // la reserva se dio de baja (el lote vuelve a Libre)
+  ACTIVA = "ACTIVA",
+  VENCIDA = "VENCIDA",
+  CONVERTIDA = "CONVERTIDA",
+  CANCELADA = "CANCELADA",
 }
 
 @Entity("reservas")
@@ -45,7 +47,7 @@ export class Reserva {
   vendedor!: User;
 
   // Dinero tomado como seña/reserva, en dólares (US$)
-  @Column({ name: "", type: "decimal", precision: 16, scale: 2, default: 0 })
+  @Column({ name: "monto", type: "decimal", precision: 16, scale: 2, default: 0 })
   monto!: number;
 
   // Precio de lista del lote al momento de reservar (en US$),
@@ -68,6 +70,82 @@ export class Reserva {
 
   @Column({ name: "observaciones", type: "text", nullable: true })
   observaciones!: string | null;
+
+  @Column({ name: "planes_pago", type: "int", nullable: true })
+  planesPagoId!: number | null;
+
+  @ManyToOne(() => PlanPago, { eager: true, nullable: true, onDelete: "RESTRICT" })
+  @JoinColumn({ name: "planes_pago" })
+  planesPago!: PlanPago | null;
+
+  @Column({ name: "cantidad_cuotas", type: "int", default: 0 })
+  cantidadCuotas!: number;
+
+  @Column({
+    name: "interes",
+    type: "decimal",
+    precision: 8,
+    scale: 2,
+    default: 0,
+  })
+  interes!: number;
+
+  @Column({
+    name: "bonificacion_importe",
+    type: "decimal",
+    precision: 16,
+    scale: 2,
+    default: 0,
+  })
+  bonificacionImporte!: number;
+
+  @Column({
+    name: "bonificacion_porcentaje",
+    type: "decimal",
+    precision: 8,
+    scale: 2,
+    default: 0,
+  })
+  bonificacionPorcentaje!: number;
+
+  @Column({
+    name: "importe_financiado",
+    type: "decimal",
+    precision: 16,
+    scale: 2,
+    default: 0,
+  })
+  importeFinanciado!: number;
+
+  @Column({
+    name: "valor_cuota",
+    type: "decimal",
+    precision: 16,
+    scale: 2,
+    default: 0,
+  })
+  valorCuota!: number;
+
+  @Column({
+    name: "importe_interes",
+    type: "decimal",
+    precision: 16,
+    scale: 2,
+    default: 0,
+  })
+  importeInteres!: number;
+
+  @Column({ name: "anticipo", type: "decimal", precision: 16, scale: 2, default: 0 })
+  anticipo!: number;
+
+  @Column({
+    name: "importe_total_a_pagar",
+    type: "decimal",
+    precision: 16,
+    scale: 2,
+    default: 0,
+  })
+  importeTotalAPagar!: number;
 
   @Column({ type: "enum", enum: ReservaEstado, default: ReservaEstado.ACTIVA })
   estado!: ReservaEstado;
