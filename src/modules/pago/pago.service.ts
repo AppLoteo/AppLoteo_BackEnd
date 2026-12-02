@@ -118,6 +118,19 @@ export class PagoService {
         const targets = selectedIds.length
           ? all.filter((c) => selectedIds.includes(c.id))
           : all;
+        if (
+          selectedIds.length &&
+          /cuota/i.test(String(dto.tipoPago ?? ""))
+        ) {
+          for (const target of targets) {
+            const index = all.findIndex((c) => c.id === target.id);
+            const anteriores = all.slice(0, index);
+            if (anteriores.some((c) => Number(c.saldo) > 0))
+              throw new BadRequestException(
+                "Debés abonar las cuotas anteriores antes de esta cuota.",
+              );
+          }
+        }
         let restante = total;
         for (const c of targets) {
           if (restante <= 0) break;

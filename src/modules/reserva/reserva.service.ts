@@ -244,6 +244,8 @@ export class ReservaService {
   ): Promise<ResponseDTO<any>> {
     const r = await this.reservas.findOne({ where: { id } });
     if (!r) throw new NotFoundException("Reserva no encontrada");
+    if (r.estado === ReservaEstado.CANCELADA)
+      throw new BadRequestException("No se puede modificar una reserva cancelada");
 
     const clienteId = dto.clienteId ?? r.clienteId;
     const cliente = await this.users.findOneBy({ id: clienteId });

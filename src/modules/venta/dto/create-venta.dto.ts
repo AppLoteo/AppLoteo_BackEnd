@@ -24,6 +24,11 @@ export class CreateVentaDto {
   @IsInt()
   @Min(1)
   planPagoId?: number | null;
+  @ApiPropertyOptional({ example: 1, description: "Reserva de origen" })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  reservaId?: number | null;
   @ApiPropertyOptional({ example: 1 })
   @IsOptional()
   @IsInt()
@@ -42,7 +47,14 @@ export class CreateVentaDto {
   @IsOptional()
   @IsDateString()
   fechaReserva?: string | null;
-  @ApiProperty({ example: 18000000 }) @IsNumber() @Min(0) precioLista!: number;
+  @ApiPropertyOptional({
+    example: 18000000,
+    description: "Se recalcula en el backend a partir del lote",
+  })
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  precioLista?: number;
   @ApiPropertyOptional({ example: 0 })
   @IsOptional()
   @IsNumber()
@@ -53,12 +65,27 @@ export class CreateVentaDto {
   @IsNumber()
   @Min(0)
   bonificacionImporte?: number;
-  @ApiProperty({ example: 18000000 }) @IsNumber() @Min(0) precioFinal!: number;
-  @ApiPropertyOptional({ example: 3600000 })
+  @ApiPropertyOptional({
+    example: 18000000,
+    description: "Se recalcula en el backend a partir del lote y el plan",
+  })
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  precioFinal?: number;
+  @ApiPropertyOptional({ example: 3600000, description: "Se recalcula como reserva + entrega" })
   @IsOptional()
   @IsNumber()
   @Min(0)
   anticipo?: number;
+  @ApiPropertyOptional({
+    example: 1000000,
+    description: "Importe de entrega ingresado al generar la venta",
+  })
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  entrega?: number;
   @ApiPropertyOptional({ example: 14400000 })
   @IsOptional()
   @IsNumber()

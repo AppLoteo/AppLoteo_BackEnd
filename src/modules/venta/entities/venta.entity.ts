@@ -32,6 +32,10 @@ export class Venta {
   @JoinColumn({ name: "lote_id" })
   lote!: Lote;
 
+  // Reserva de origen (opcional). Solo se guarda el id; la FK vive en la base.
+  @Column({ name: "reserva_id", type: "int", nullable: true })
+  reservaId!: number | null;
+
   @Column({ name: "vendedor_id", type: "int" }) vendedorId!: number;
   @ManyToOne(() => User, { eager: true, nullable: false, onDelete: "RESTRICT" })
   @JoinColumn({ name: "vendedor_id" })
@@ -97,6 +101,14 @@ export class Venta {
   })
   anticipo!: number;
   @Column({
+    name: "entrega",
+    type: "decimal",
+    precision: 16,
+    scale: 2,
+    default: 0,
+  })
+  entrega!: number;
+  @Column({
     name: "importe_financiado",
     type: "decimal",
     precision: 16,
@@ -106,6 +118,14 @@ export class Venta {
   importeFinanciado!: number;
   @Column({ name: "cantidad_cuotas", type: "int", default: 0 })
   cantidadCuotas!: number;
+  @Column({
+    name: "interes",
+    type: "decimal",
+    precision: 8,
+    scale: 2,
+    default: 0,
+  })
+  interes!: number;
   @Column({ name: "formato_pago", type: "text", nullable: true }) formatoPago!:
     | string
     | null;
