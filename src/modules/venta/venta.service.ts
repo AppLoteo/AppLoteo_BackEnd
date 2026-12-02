@@ -17,7 +17,12 @@ import { CreateVentaDto } from "./dto/create-venta.dto.js";
 import { UpdateVentaDto } from "./dto/update-venta.dto.js";
 import { ResponseDTO } from "../../common/dto/response.dto.js";
 import { PaginationDto } from "../../common/dto/pagination.dto.js";
-import { addMonths, money, today } from "../../common/utils/helpers.js";
+import {
+  addMonths,
+  money,
+  today,
+  truncateMoney,
+} from "../../common/utils/helpers.js";
 import { ensureUpdateData, resolveOrder } from "../../common/utils/crud.js";
 
 @Injectable()
@@ -142,7 +147,7 @@ export class VentaService {
         const saved = await m.getRepository(Venta).save(venta);
         if (cantidad > 0) {
           const totalConInteres = money(financiado * (1 + interes / 100));
-          const importe = money(totalConInteres / cantidad);
+          const importe = truncateMoney(totalConInteres / cantidad);
           for (let i = 1; i <= cantidad; i++) {
             const venc = addMonths(
               dto.fechaPrimerVencimiento ?? dto.fechaBoleto ?? fechaVenta,

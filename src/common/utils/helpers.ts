@@ -4,6 +4,12 @@ export function money(value: unknown): number {
   return Number(n.toFixed(2));
 }
 
+export function truncateMoney(value: unknown): number {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return 0;
+  return Math.trunc(n * 100) / 100;
+}
+
 export function today(): string {
   return new Date().toISOString().slice(0, 10);
 }

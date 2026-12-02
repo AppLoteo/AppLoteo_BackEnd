@@ -10,6 +10,8 @@
     "start:dev": "nest start --watch",
     "start:prod": "node --enable-source-maps ./dist/main.js",
     "seed": "tsx --tsconfig tsconfig.json src/database/seeds/run-seeds.ts",
+    "db:reset": "tsx --tsconfig tsconfig.json src/database/reset-db.ts",
+    "db:reset:yes": "tsx --tsconfig tsconfig.json src/database/reset-db.ts --yes",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {

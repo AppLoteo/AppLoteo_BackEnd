@@ -15,7 +15,11 @@ import { CreateReservaDto } from "./dto/create-reserva.dto.js";
 import { UpdateReservaDto } from "./dto/update-reserva.dto.js";
 import { FilterReservaDto } from "./dto/filter-reserva.dto.js";
 import { ResponseDTO } from "../../common/dto/response.dto.js";
-import { money, today } from "../../common/utils/helpers.js";
+import {
+  money,
+  today,
+  truncateMoney,
+} from "../../common/utils/helpers.js";
 
 interface DatosEconomicos {
   cantidadCuotas: number;
@@ -128,14 +132,13 @@ export class ReservaService {
     const bonificacionPorcentaje = Number(plan.bonificaciones || 0);
     const bonificacionImporte = money((precio * bonificacionPorcentaje) / 100);
     const interes = Number(plan.interes || 0);
-    const importeInteres = money((precio * interes) / 100);
     const anticipo = money(Number(plan.anticipo || 0));
-    const importeFinanciado = money(
-      Math.max(
-        0,
-        precio - bonificacionImporte - anticipo - reserva + importeInteres,
-      ),
+    const baseFinanciable = Math.max(
+      0,
+      precio - bonificacionImporte - anticipo - reserva,
     );
+    const importeInteres = money((baseFinanciable * interes) / 100);
+    const importeFinanciado = money(baseFinanciable + importeInteres);
     const cantidadCuotas = Number(plan.cantidadCuotas || 0);
     return {
       cantidadCuotas,
@@ -146,8 +149,10 @@ export class ReservaService {
       anticipo,
       importeFinanciado,
       valorCuota:
-        cantidadCuotas > 0 ? money(importeFinanciado / cantidadCuotas) : 0,
-      importeTotalAPagar: money(precio - bonificacionImporte + importeFinanciado),
+        cantidadCuotas > 0
+          ? truncateMoney(importeFinanciado / cantidadCuotas)
+          : 0,
+      importeTotalAPagar: money(reserva + anticipo + importeFinanciado),
     };
   }
 
