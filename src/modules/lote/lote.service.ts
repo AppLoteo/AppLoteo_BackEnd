@@ -46,10 +46,10 @@ export class LoteService {
       servicios,
       precioVenta: money(Math.max(0, precio)),
       displayStatus: this.statusLabel(lot.estado),
-      comprador: sale
+      comprador: sale && sale.comprador
         ? `${sale.comprador.nombre} ${sale.comprador.apellido}`
         : null,
-      compradorDni: sale?.comprador.dni ?? null,
+      compradorDni: sale?.comprador?.dni ?? null,
       compradorTelefono1: (sale?.comprador as any)?.telefono ?? null,
       compradorTelefono2: (sale?.comprador as any)?.telefono2 ?? null,
     };

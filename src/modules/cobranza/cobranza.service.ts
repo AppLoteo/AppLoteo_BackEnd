@@ -41,8 +41,8 @@ export class CobranzaService {
         out.push({
           ventaId: v.id,
           compradorId: v.compradorId,
-          comprador: `${v.comprador.nombre} ${v.comprador.apellido}`,
-          dni: v.comprador.dni,
+          comprador: v.comprador ? `${v.comprador.nombre} ${v.comprador.apellido}` : 'Sin comprador',
+          dni: v.comprador?.dni ?? '',
           lote: v.lote.nombre,
           plan: v.planPago?.nombre ?? v.formatoPago,
           cuotasPagadas: cuotas.filter((c) => c.estado === CuotaEstado.PAGADA)
