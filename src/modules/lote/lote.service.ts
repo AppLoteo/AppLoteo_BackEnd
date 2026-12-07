@@ -92,11 +92,11 @@ export class LoteService {
     return (
       (
         {
-          LIBRE: "Libre",
+          DISPONIBLE: "Disponible",
           RESERVADO: "Reservado",
           VENDIDO: "Vendido",
         } as Record<string, string>
-      )[status] ?? "Libre"
+      )[status] ?? "Disponible"
     );
   }
 
@@ -169,7 +169,7 @@ export class LoteService {
           lote.ancho = money(dto.ancho);
           lote.superficie = money(dto.largo) * money(dto.ancho);
           lote.precio = money(dto.precio);
-          lote.estado = dto.estado ?? LoteEstado.LIBRE;
+          lote.estado = dto.estado ?? LoteEstado.DISPONIBLE;
           lote.calle_1 = dto.calle_1 ?? null;
           lote.calle_2 = dto.calle_2 ?? null;
           lote.calle_3 = dto.calle_3 ?? null;
@@ -184,7 +184,7 @@ export class LoteService {
             ancho: money(dto.ancho),
             superficie: money(dto.largo) * money(dto.ancho),
             precio: money(dto.precio),
-            estado: dto.estado ?? LoteEstado.LIBRE,
+            estado: dto.estado ?? LoteEstado.DISPONIBLE,
             calle_1: dto.calle_1 ?? null,
             calle_2: dto.calle_2 ?? null,
             calle_3: dto.calle_3 ?? null,
@@ -264,7 +264,7 @@ export class LoteService {
           ancho: money(dto.ancho),
           superficie: money(dto.largo) * money(dto.ancho),
           precio: money(dto.precio),
-          estado: dto.estado ?? LoteEstado.LIBRE,
+          estado: dto.estado ?? LoteEstado.DISPONIBLE,
           direccion: dto.direccion ?? null,
           entreCalle1: dto.entreCalle1 ?? null,
           entreCalle2: dto.entreCalle2 ?? null,

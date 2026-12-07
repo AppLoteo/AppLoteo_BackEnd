@@ -71,7 +71,7 @@ export class ReservaController {
 
   @Patch(":id/cancelar")
   @Roles("ADMIN", "VENTA")
-  @ApiOperation({ summary: "Cancelar una reserva (el lote vuelve a Libre)" })
+  @ApiOperation({ summary: "Cancelar una reserva (el lote vuelve a Disponible)" })
   cancelar(@Param("id", ParseIntPipe) id: number, @Req() req: any) {
     return this.service.cancelar(id, req.user);
   }

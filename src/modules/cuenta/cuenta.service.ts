@@ -13,6 +13,14 @@ import { PasswordReset } from "./entities/password-reset.entity.js";
 import { User } from "../usuario/entities/user.entity.js";
 import { MailService } from "../../common/mail/mail.service.js";
 import { ResponseDTO } from "../../common/dto/response.dto.js";
+import {
+  MAX_CODE_ATTEMPTS,
+  RESET_CODE_TTL_MINUTES,
+  generateNumericCode,
+  hashSecret,
+  isDevelopment,
+  verifySecret,
+} from "../auth/auth-code.util.js";
 
 @Injectable()
 export class CuentaService {
@@ -43,7 +51,13 @@ export class CuentaService {
     const token = randomBytes(32).toString("hex");
     const expiresAt = new Date(Date.now() + hours * 60 * 60 * 1000);
     await this.resets.save(
-      this.resets.create({ userId, token, expiresAt, used: false }),
+      this.resets.create({
+        userId,
+        token,
+        expiresAt,
+        used: false,
+        verified: true,
+      }),
     );
     return token;
   }
@@ -56,47 +70,131 @@ export class CuentaService {
 
   /**
    * "Olvidé mi contraseña": siempre responde OK (no revela si el mail existe).
-   * Si el email existe, crea un token y manda el correo con el link.
+   * Si el email existe, genera un código de 6 dígitos y lo envía por correo.
    */
   async forgotPassword(email: string): Promise<ResponseDTO> {
     const user = await this.users.findOne({
       where: { email: email.trim().toLowerCase() },
     });
     if (user) {
-      const token = await this.createToken(user.id);
-      const link = this.buildLink(token);
-      await this.mail.send({
-        to: user.email,
-        subject: "Recuperar contraseña - AppLoteo",
-        html: this.resetHtml(user.nombre, link),
-        text:
-          `Hola ${user.nombre}, para cambiar tu contraseña ingresá a este ` +
-          `enlace (vence en 24 horas): ${link}`,
-      });
+      await this.createResetCode(user);
     }
     return {
       statusCode: HttpStatus.OK,
       message:
-        "Si el correo está registrado, te enviamos un enlace para " +
-        "recuperar la contraseña.",
+        "Si el correo está registrado, te enviamos un código de 6 dígitos " +
+        "para recuperar la contraseña.",
     };
   }
 
-  /** Define la nueva contraseña a partir de un token válido. */
+  /** Genera y envía un código de recuperación, guardando solo su hash. */
+  private async createResetCode(user: User): Promise<void> {
+    const code = generateNumericCode(6);
+    const codeHash = await hashSecret(code);
+    const token = randomBytes(32).toString("hex");
+    const expiresAt = new Date(
+      Date.now() + RESET_CODE_TTL_MINUTES * 60 * 1000,
+    );
+
+    await this.resets.update(
+      { userId: user.id, used: false },
+      { used: true },
+    );
+    await this.resets.save(
+      this.resets.create({
+        userId: user.id,
+        token,
+        codeHash,
+        expiresAt,
+        used: false,
+        attempts: 0,
+        verified: false,
+      }),
+    );
+
+    if (isDevelopment()) {
+      this.logger.log(`Código de recuperación para ${user.email}: ${code}`);
+    }
+
+    await this.mail.send({
+      to: user.email,
+      subject: "Recuperar contraseña - AppLoteo",
+      html: this.resetHtml(user.nombre, code),
+      text:
+        `Hola ${user.nombre}, tu código para recuperar la contraseña es ` +
+        `${code}. Vence en ${RESET_CODE_TTL_MINUTES} minutos.`,
+    });
+  }
+
+  /** Valida el código y devuelve el token que habilita el cambio. */
+  async verifyResetCode(
+    email: string,
+    code: string,
+  ): Promise<ResponseDTO<{ resetToken: string }>> {
+    const user = await this.users.findOne({
+      where: { email: email.trim().toLowerCase() },
+    });
+    if (!user) {
+      throw new BadRequestException("El código no es válido o ya venció.");
+    }
+
+    const reset = await this.resets.findOne({
+      where: {
+        userId: user.id,
+        used: false,
+        expiresAt: MoreThan(new Date()),
+      },
+      order: { id: "DESC" },
+    });
+    if (!reset || !reset.codeHash) {
+      throw new BadRequestException("El código no es válido o ya venció.");
+    }
+    if (reset.attempts >= MAX_CODE_ATTEMPTS) {
+      reset.used = true;
+      await this.resets.save(reset);
+      throw new BadRequestException(
+        "Superaste la cantidad de intentos. Pedí un código nuevo.",
+      );
+    }
+
+    reset.attempts += 1;
+    const ok = await verifySecret(code.trim(), reset.codeHash);
+    if (!ok) {
+      await this.resets.save(reset);
+      throw new BadRequestException("El código no es válido o ya venció.");
+    }
+
+    reset.verified = true;
+    await this.resets.save(reset);
+
+    return {
+      statusCode: HttpStatus.OK,
+      message: "Código verificado. Ya podés definir tu nueva contraseña.",
+      data: { resetToken: reset.token },
+    };
+  }
+
+  /** Define la nueva contraseña a partir de un código verificado. */
   async resetPassword(token: string, password: string): Promise<ResponseDTO> {
     const reset = await this.resets.findOne({
       where: { token, used: false, expiresAt: MoreThan(new Date()) },
     });
     if (!reset)
       throw new BadRequestException(
-        "El enlace no es válido o ya venció. Pedí uno nuevo.",
+        "El código no es válido o ya venció. Pedí uno nuevo.",
       );
+    if (!reset.verified)
+      throw new BadRequestException(
+        "Primero tenés que validar el código recibido por correo.",
+      );
+
     const user = await this.users.findOne({ where: { id: reset.userId } });
     if (!user) throw new BadRequestException("El usuario ya no existe.");
 
     user.passwordHash = await bcrypt.hash(password, 10);
     await this.users.save(user);
     reset.used = true;
+    reset.codeHash = null;
     await this.resets.save(reset);
     return {
       statusCode: HttpStatus.OK,
@@ -135,20 +233,18 @@ export class CuentaService {
     });
   }
 
-  private resetHtml(nombre: string, link: string): string {
+  private resetHtml(nombre: string, code: string): string {
     return `
       <div style="font-family:Arial,Helvetica,sans-serif;color:#1f2937">
         <h2>Recuperar contraseña</h2>
         <p>Hola ${this.esc(nombre)}, recibimos un pedido para cambiar tu
         contraseña en <b>AppLoteo</b>.</p>
-        <p>
-          <a href="${this.esc(link)}"
-             style="background:#2563eb;color:#fff;padding:10px 18px;
-             border-radius:8px;text-decoration:none;display:inline-block">
-            Cambiar mi contraseña
-          </a>
-        </p>
-        <p>El enlace vence en 24 horas. Si no fuiste vos, ignorá este correo.</p>
+        <p>Tu código de verificación es:</p>
+        <p style="font-size:28px;letter-spacing:6px;font-weight:bold;
+        background:#eef3f0;padding:12px 18px;border-radius:8px;
+        display:inline-block">${this.esc(code)}</p>
+        <p>El código vence en ${RESET_CODE_TTL_MINUTES} minutos. Si no fuiste
+        vos, ignorá este correo.</p>
       </div>`;
   }
 

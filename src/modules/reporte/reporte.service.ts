@@ -16,7 +16,8 @@ export class ReporteService {
     });
     const data = {
       totales: {
-        libres: lots.filter((x) => x.estado === LoteEstado.LIBRE).length,
+        disponibles: lots.filter((x) => x.estado === LoteEstado.DISPONIBLE)
+          .length,
         reservados: lots.filter((x) => x.estado === LoteEstado.RESERVADO)
           .length,
         vendidos: lots.filter((x) => x.estado === LoteEstado.VENDIDO).length,
@@ -25,10 +26,15 @@ export class ReporteService {
       porManzana: Object.values(
         lots.reduce((a: any, l) => {
           const k = l.manzana?.nombre ?? "?";
-          a[k] ??= { manzana: k, libres: 0, reservados: 0, vendidos: 0 };
+          a[k] ??= {
+            manzana: k,
+            disponibles: 0,
+            reservados: 0,
+            vendidos: 0,
+          };
           a[k][
-            l.estado === LoteEstado.LIBRE
-              ? "libres"
+            l.estado === LoteEstado.DISPONIBLE
+              ? "disponibles"
               : l.estado === LoteEstado.RESERVADO
                 ? "reservados"
                 : "vendidos"

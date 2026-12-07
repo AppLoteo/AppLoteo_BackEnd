@@ -47,6 +47,7 @@ import { Reserva } from "./modules/reserva/entities/reserva.entity.js";
 import { MailModule } from "./common/mail/mail.module.js";
 import { CuentaModule } from "./modules/cuenta/cuenta.module.js";
 import { PasswordReset } from "./modules/cuenta/entities/password-reset.entity.js";
+import { EmailVerification } from "./modules/auth/entities/email-verification.entity.js";
 
 @Module({
   imports: [
@@ -77,6 +78,7 @@ import { PasswordReset } from "./modules/cuenta/entities/password-reset.entity.j
           PagoMedio,
           Reserva,
           PasswordReset,
+          EmailVerification,
         ],
         synchronize: false,
       }),

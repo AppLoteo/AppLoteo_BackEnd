@@ -284,7 +284,7 @@ export class ReservaService {
           id: r.loteId,
         });
         if (loteAnterior?.estado === LoteEstado.RESERVADO) {
-          loteAnterior.estado = LoteEstado.LIBRE;
+          loteAnterior.estado = LoteEstado.DISPONIBLE;
           await m.getRepository(Lote).save(loteAnterior);
         }
         if (r.estado === ReservaEstado.ACTIVA || r.estado === ReservaEstado.VENCIDA) {
@@ -324,7 +324,7 @@ export class ReservaService {
       await m.getRepository(Reserva).save(r);
       const lote = await m.getRepository(Lote).findOneBy({ id: r.loteId });
       if (lote && lote.estado === LoteEstado.RESERVADO) {
-        lote.estado = LoteEstado.LIBRE;
+        lote.estado = LoteEstado.DISPONIBLE;
         await m.getRepository(Lote).save(lote);
       }
     });

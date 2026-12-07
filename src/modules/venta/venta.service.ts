@@ -20,8 +20,8 @@ import { ResponseDTO } from "../../common/dto/response.dto.js";
 import {
   addMonths,
   money,
+  roundUp2,
   today,
-  truncateMoney,
 } from "../../common/utils/helpers.js";
 import { ensureUpdateData, resolveOrder } from "../../common/utils/crud.js";
 
@@ -157,11 +157,11 @@ export class VentaService {
       );
     const financiado = money(Math.max(0, precioFinal - anticipo));
     const interes = money(plan.interes);
-    const importeInteres = money((financiado * interes) / 100);
-    const totalFinanciado = money(financiado + importeInteres);
+    const importeInteres = roundUp2((financiado * interes) / 100);
+    const totalFinanciado = roundUp2(financiado + importeInteres);
     const cantidad = Number(plan.cantidadCuotas || 0);
     const valorCuota =
-      cantidad > 0 ? truncateMoney(totalFinanciado / cantidad) : 0;
+      cantidad > 0 ? roundUp2(totalFinanciado / cantidad) : 0;
 
     return this.ds
       .transaction(async (m) => {
@@ -174,6 +174,7 @@ export class VentaService {
           pagoMedioId: dto.pagoMedioId ?? null,
           fechaVenta,
           fechaBoleto: dto.fechaBoleto ?? null,
+          boletoUrl: dto.boletoUrl ?? null,
           precioLista,
           bonificacionPorcentaje: bonPct,
           bonificacionImporte: bonImp,

@@ -68,6 +68,8 @@ export class Venta {
   @Column({ name: "fecha_boleto", type: "date", nullable: true }) fechaBoleto!:
     | string
     | null;
+  @Column({ name: "boleto_url", type: "varchar", length: 500, nullable: true })
+  boletoUrl!: string | null;
   @Column({ name: "reserva", type: "boolean", default: false }) reserva!: boolean;
   @Column({ name: "fecha_reserva", type: "date", nullable: true }) fechaReserva!:
     | string

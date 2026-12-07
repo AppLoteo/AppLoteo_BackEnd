@@ -44,7 +44,7 @@ export class CreateLoteDto {
   @Min(0)
   precio!: number;
 
-  @ApiPropertyOptional({ enum: LoteEstado, example: LoteEstado.LIBRE })
+  @ApiPropertyOptional({ enum: LoteEstado, example: LoteEstado.DISPONIBLE })
   @IsOptional()
   @Transform(({ value }) =>
     typeof value === "string" ? (value.toUpperCase() as LoteEstado) : value,

@@ -13,7 +13,7 @@ SET @a=(SELECT id FROM manzanas WHERE loteo_id=@loteo_id AND nombre='Manzana A')
 SET @b=(SELECT id FROM manzanas WHERE loteo_id=@loteo_id AND nombre='Manzana B');
 SET @c=(SELECT id FROM manzanas WHERE loteo_id=@loteo_id AND nombre='Manzana C');
 INSERT INTO lotes(manzana_id,codigo,largo,ancho,superficie,precio,estado,direccion,entre_calle_1,entre_calle_2) VALUES
-(@a,'A-01',30,12,360,18000000,'LIBRE','Av. San Martín','Calle 10','Calle 12'),
-(@a,'A-02',30,12,360,18000000,'LIBRE','Av. San Martín','Calle 10','Calle 12'),
+(@a,'A-01',30,12,360,18000000,'DISPONIBLE','Av. San Martín','Calle 10','Calle 12'),
+(@a,'A-02',30,12,360,18000000,'DISPONIBLE','Av. San Martín','Calle 10','Calle 12'),
 (@b,'B-14',30,14,420,21500000,'RESERVADO','Av. Independencia','Calle 14','Calle 16'),
-(@c,'C-08',25,12,300,15500000,'LIBRE','Av. Libertad','Calle 18','Calle 20') ON DUPLICATE KEY UPDATE precio=VALUES(precio);
+(@c,'C-08',25,12,300,15500000,'DISPONIBLE','Av. Libertad','Calle 18','Calle 20') ON DUPLICATE KEY UPDATE precio=VALUES(precio);

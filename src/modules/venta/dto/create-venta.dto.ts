@@ -39,6 +39,13 @@ export class CreateVentaDto {
   @IsOptional()
   @IsDateString()
   fechaBoleto?: string | null;
+  @ApiPropertyOptional({
+    example: "/api/v1/uploads/1730000000000-boleto.pdf",
+    description: "URL del boleto adjunto",
+  })
+  @IsOptional()
+  @IsString()
+  boletoUrl?: string | null;
   @ApiPropertyOptional({ example: true })
   @IsOptional()
   @IsBoolean()
