@@ -80,7 +80,7 @@ import { EmailVerification } from "./modules/auth/entities/email-verification.en
           PasswordReset,
           EmailVerification,
         ],
-        synchronize: false,
+        synchronize: true,
       }),
     }),
     JwtModule.registerAsync({
