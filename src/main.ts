@@ -1,4 +1,6 @@
 import "reflect-metadata";
+import { mkdirSync } from "node:fs";
+import { resolve } from "node:path";
 import { NestFactory } from "@nestjs/core";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import {
@@ -17,11 +19,14 @@ async function bootstrap() {
 
   app.setGlobalPrefix("api/v1");
 
+  const corsOrigins = config
+    .get("CORS_ORIGIN", "http://localhost:5173")
+    .split(",")
+    .map((x: string) => x.trim())
+    .filter(Boolean);
+
   app.enableCors({
-    origin: config
-      .get("CORS_ORIGIN", "http://localhost:5173")
-      .split(",")
-      .map((x: string) => x.trim()),
+    origin: corsOrigins.length === 1 ? corsOrigins[0] : corsOrigins,
     credentials: true,
   });
 
@@ -44,10 +49,12 @@ async function bootstrap() {
 
   app.useGlobalFilters(new HttpExceptionFilter());
 
+  const uploadDir = resolve(config.get("UPLOAD_DIR", "uploads"));
+  mkdirSync(uploadDir, { recursive: true });
   app
     .getHttpAdapter()
     .getInstance()
-    .use("/api/v1/uploads", express.static("uploads"));
+    .use("/api/v1/uploads", express.static(uploadDir));
   const options = new DocumentBuilder()
     .setTitle("Loteo Balcarce Norte API")
     .setDescription(
@@ -59,6 +66,7 @@ async function bootstrap() {
   const document = SwaggerModule.createDocument(app, options);
   SwaggerModule.setup("api/v1/docs", app, document);
 
-  await app.listen(Number(config.get("PORT", 3000)));
+  const port = Number(config.get("PORT", 3000));
+  await app.listen(port, "0.0.0.0");
 }
 bootstrap();

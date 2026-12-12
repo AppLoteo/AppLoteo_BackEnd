@@ -80,7 +80,10 @@ import { EmailVerification } from "./modules/auth/entities/email-verification.en
           PasswordReset,
           EmailVerification,
         ],
-        synchronize: true,
+        // Solo sincroniza si se habilita explícitamente. En producción con backup
+        // SQL existente debe quedar en false para no alterar tablas/datos.
+        synchronize: c.get("DB_SYNCHRONIZE", "false") === "true",
+        migrationsRun: c.get("DB_MIGRATIONS_RUN", "false") === "true",
       }),
     }),
     JwtModule.registerAsync({

@@ -16,10 +16,13 @@ import {
   ApiTags,
 } from "@nestjs/swagger";
 import { diskStorage } from "multer";
-import { extname } from "path";
-import { mkdirSync } from "fs";
+import { extname, resolve } from "node:path";
+import { mkdirSync } from "node:fs";
 import { AuthGuard } from "../../common/guards/auth.guard.js";
-mkdirSync("uploads", { recursive: true });
+
+const uploadDir = resolve(process.env.UPLOAD_DIR || "uploads");
+mkdirSync(uploadDir, { recursive: true });
+
 @ApiTags("Archivos")
 @ApiBearerAuth()
 @UseGuards(AuthGuard)
@@ -29,7 +32,10 @@ export class UploadController {
   @UseInterceptors(
     FileInterceptor("file", {
       storage: diskStorage({
-        destination: "./uploads",
+        destination: (_req, _file, cb) => {
+          mkdirSync(uploadDir, { recursive: true });
+          cb(null, uploadDir);
+        },
         filename: (_req, file, cb) =>
           cb(
             null,
