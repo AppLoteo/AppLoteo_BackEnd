@@ -22,7 +22,7 @@ import {
 import { VentaService } from "./venta.service.js";
 import { CreateVentaDto } from "./dto/create-venta.dto.js";
 import { UpdateVentaDto } from "./dto/update-venta.dto.js";
-import { PaginationDto } from "../../common/dto/pagination.dto.js";
+import { FilterVentaDto } from "./dto/filter-venta.dto.js";
 import { AuthGuard } from "../../common/guards/auth.guard.js";
 import { RolesGuard } from "../../common/guards/roles.guard.js";
 import { Roles } from "../../common/decorators/roles.decorator.js";
@@ -35,7 +35,7 @@ export class VentaController {
   @Get()
   @Roles("ADMIN", "VENTA", "COBRANZA", "CLIENTE")
   @ApiOperation({ summary: "Listar ventas" })
-  findAll(@Query() q: PaginationDto, @Req() req: any) {
+  findAll(@Query() q: FilterVentaDto, @Req() req: any) {
     return this.service.findAll(q, req.user);
   }
   @Get(":id")

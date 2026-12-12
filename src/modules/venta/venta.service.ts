@@ -12,11 +12,17 @@ import { Lote, LoteEstado } from "../lote/entities/lote.entity.js";
 import { PlanPago } from "../plan/entities/plan.entity.js";
 import { User } from "../usuario/entities/user.entity.js";
 import { Cuota, CuotaEstado } from "../cuota/entities/cuota.entity.js";
+import { Reserva, ReservaEstado } from "../reserva/entities/reserva.entity.js";
 import { CreateVentaDto } from "./dto/create-venta.dto.js";
 import { UpdateVentaDto } from "./dto/update-venta.dto.js";
+import { FilterVentaDto } from "./dto/filter-venta.dto.js";
 import { ResponseDTO } from "../../common/dto/response.dto.js";
-import { PaginationDto } from "../../common/dto/pagination.dto.js";
-import { addMonths, money, today } from "../../common/utils/helpers.js";
+import {
+  addMonths,
+  money,
+  roundUp2,
+  today,
+} from "../../common/utils/helpers.js";
 import { ensureUpdateData, resolveOrder } from "../../common/utils/crud.js";
 
 @Injectable()
@@ -27,22 +33,40 @@ export class VentaService {
     @InjectRepository(PlanPago) private readonly planes: Repository<PlanPago>,
     @InjectRepository(User) private readonly users: Repository<User>,
     @InjectRepository(Cuota) private readonly cuotas: Repository<Cuota>,
+    @InjectRepository(Reserva) private readonly reservas: Repository<Reserva>,
     private readonly ds: DataSource,
   ) {}
 
-  async findAll(q: PaginationDto, user?: any): Promise<ResponseDTO<any[]>> {
+  async findAll(
+    q: FilterVentaDto,
+    user?: any,
+  ): Promise<ResponseDTO<any[]>> {
     const qb = this.ventas
       .createQueryBuilder("v")
       .leftJoinAndSelect("v.comprador", "comprador")
       .leftJoinAndSelect("v.vendedor", "vendedor")
       .leftJoinAndSelect("v.lote", "l")
       .leftJoinAndSelect("l.manzana", "m")
+      .leftJoinAndSelect("m.loteo", "lo")
       .leftJoinAndSelect("v.planPago", "pp")
+      .leftJoinAndSelect("v.pagoMedio", "pm")
       .orderBy("v.id", "DESC")
       .skip(q.skip)
       .take(q.limit);
     if (user?.role === "CLIENTE")
       qb.andWhere("v.comprador_id = :compradorId", { compradorId: user.id });
+    if (q.dni)
+      qb.andWhere("comprador.dni LIKE :dni", { dni: `%${q.dni}%` });
+    if (q.cliente)
+      qb.andWhere(
+        "(comprador.nombre LIKE :cliente OR comprador.apellido LIKE :cliente OR CONCAT(comprador.nombre, ' ', comprador.apellido) LIKE :cliente)",
+        { cliente: `%${q.cliente}%` },
+      );
+    if (q.lote)
+      qb.andWhere("(l.nombre LIKE :lote OR m.nombre LIKE :lote)", {
+        lote: `%${q.lote}%`,
+      });
+    if (q.estado) qb.andWhere("v.estado = :estado", { estado: q.estado });
     const data = await qb.getMany();
     return {
       statusCode: HttpStatus.OK,
@@ -61,6 +85,7 @@ export class VentaService {
         "lote.manzana",
         "lote.manzana.loteo",
         "planPago",
+        "pagoMedio",
       ],
     });
     if (!v) throw new NotFoundException("Venta no encontrada");
@@ -87,65 +112,97 @@ export class VentaService {
     const vendedor = await this.users.findOneBy({ id: vendedorId });
     if (!vendedor)
       throw new BadRequestException("El vendedor indicado no existe");
+
     const lote = await this.lotes.findOneBy({ id: dto.loteId });
     if (!lote) throw new BadRequestException("El lote indicado no existe");
     if (lote.estado === LoteEstado.VENDIDO)
       throw new BadRequestException("El lote ya está vendido");
+
     const plan =
       dto.planPagoId != null
         ? await this.planes.findOneBy({ id: dto.planPagoId })
         : null;
-    if (dto.planPagoId != null && !plan)
-      throw new BadRequestException("El plan de pago indicado no existe");
+    if (!plan) throw new BadRequestException("Seleccioná un plan de pago válido");
+
+    let reserva: Reserva | null = null;
+    if (dto.reservaId != null) {
+      reserva = await this.reservas.findOneBy({ id: dto.reservaId });
+      if (!reserva)
+        throw new BadRequestException("La reserva indicada no existe");
+      if (reserva.clienteId !== comprador.id)
+        throw new BadRequestException("La reserva pertenece a otro cliente");
+      if (reserva.loteId !== lote.id)
+        throw new BadRequestException("La reserva pertenece a otro lote");
+      if (
+        reserva.estado !== ReservaEstado.ACTIVA &&
+        reserva.estado !== ReservaEstado.VENCIDA
+      )
+        throw new BadRequestException(
+          "La reserva no está disponible para vender",
+        );
+    }
+
     const fechaVenta = dto.fechaVenta ?? today();
-    const precioLista = money(dto.precioLista);
-    const bonPct = money(dto.bonificacionPorcentaje ?? 0);
-    const bonImp = money(
-      dto.bonificacionImporte ?? (precioLista * bonPct) / 100,
-    );
-    const precioFinal = money(dto.precioFinal ?? precioLista - bonImp);
-    const anticipo = money(dto.anticipo ?? 0);
-    const financiado = money(dto.importeFinanciado ?? precioFinal - anticipo);
-    const cantidad = Number(dto.cantidadCuotas ?? plan?.cantidadCuotas ?? 0);
-    if (financiado < 0)
+    const precioLista = money(lote.precio);
+    const bonPct = money(plan.bonificaciones);
+    const bonImp = money((precioLista * bonPct) / 100);
+    const precioFinal = money(precioLista - bonImp);
+    const entrega = money(dto.entrega ?? 0);
+    const sena = reserva ? money(reserva.monto) : 0;
+    const anticipo = money(sena + entrega);
+    const anticipoRequerido = money(plan.anticipo);
+    if (anticipoRequerido > 0 && anticipo + 0.001 < anticipoRequerido)
       throw new BadRequestException(
-        "El importe financiado no puede ser negativo",
+        `La reserva y la entrega deben cubrir el anticipo del plan (US$ ${anticipoRequerido.toFixed(2)}).`,
       );
+    const financiado = money(Math.max(0, precioFinal - anticipo));
+    const interes = money(plan.interes);
+    const importeInteres = roundUp2((financiado * interes) / 100);
+    const totalFinanciado = roundUp2(financiado + importeInteres);
+    const cantidad = Number(plan.cantidadCuotas || 0);
+    const valorCuota =
+      cantidad > 0 ? roundUp2(totalFinanciado / cantidad) : 0;
+
     return this.ds
       .transaction(async (m) => {
         const venta = m.getRepository(Venta).create({
           compradorId: comprador.id,
           loteId: lote.id,
+          reservaId: reserva?.id ?? null,
           vendedorId: vendedor.id,
-          planPagoId: plan?.id ?? null,
+          planPagoId: plan.id,
+          pagoMedioId: dto.pagoMedioId ?? null,
           fechaVenta,
           fechaBoleto: dto.fechaBoleto ?? null,
+          boletoUrl: dto.boletoUrl ?? null,
           precioLista,
           bonificacionPorcentaje: bonPct,
           bonificacionImporte: bonImp,
           precioFinal,
           anticipo,
+          entrega,
           importeFinanciado: financiado,
           cantidadCuotas: cantidad,
+          interes,
           formatoPago: dto.formatoPago ?? null,
           garante1: dto.garante1 ?? null,
+          garante2: dto.garante2 ?? null,
+          garante3: dto.garante3 ?? null,
           estado: dto.estado ?? VentaEstado.ACTIVA,
         });
         const saved = await m.getRepository(Venta).save(venta);
         if (cantidad > 0) {
-          const importe = money(financiado / cantidad);
+          const baseVencimiento =
+            dto.fechaPrimerVencimiento ?? dto.fechaBoleto ?? fechaVenta;
           for (let i = 1; i <= cantidad; i++) {
-            const venc = addMonths(
-              dto.fechaPrimerVencimiento ?? dto.fechaBoleto ?? fechaVenta,
-              i,
-            );
+            const venc = addMonths(baseVencimiento, i);
             await m.getRepository(Cuota).save(
               m.getRepository(Cuota).create({
                 ventaId: saved.id,
                 numero: i,
                 fechaVencimiento: venc,
-                importe,
-                saldo: importe,
+                importe: valorCuota,
+                saldo: valorCuota,
                 estado: CuotaEstado.PENDIENTE,
               }),
             );
@@ -153,6 +210,18 @@ export class VentaService {
         }
         lote.estado = LoteEstado.VENDIDO;
         await m.getRepository(Lote).save(lote);
+        if (reserva) {
+          reserva.estado = ReservaEstado.CONVERTIDA;
+          await m.getRepository(Reserva).save(reserva);
+        } else {
+          // Compatibilidad: si el lote tenía una reserva activa, se convierte.
+          await m
+            .getRepository(Reserva)
+            .update(
+              { loteId: lote.id, estado: ReservaEstado.ACTIVA },
+              { estado: ReservaEstado.CONVERTIDA },
+            );
+        }
         return saved.id;
       })
       .then((ventaId) => this.getById(ventaId, user));

@@ -5,13 +5,13 @@ export async function seedServicios(dataSource: DataSource): Promise<Servicio[]>
   const repo = dataSource.getRepository(Servicio);
 
   const serviciosData = [
-    { nombre: "Agua Corriente", activo: true },
-    { nombre: "Luz Eléctrica", activo: true },
-    { nombre: "Gas Natural", activo: true },
-    { nombre: "Red Cloacal", activo: true },
-    { nombre: "Alumbrado Público", activo: true },
-    { nombre: "Internet / Fibra Óptica", activo: true },
-    { nombre: "Asfalto", activo: true },
+    { nombre: "Agua Corriente"},
+    { nombre: "Luz Eléctrica"},
+    { nombre: "Gas Natural"},
+    { nombre: "Red Cloacal"},
+    { nombre: "Alumbrado Público"},
+    { nombre: "Internet / Fibra Óptica"},
+    { nombre: "Asfalto"},
   ];
 
   const servicios: Servicio[] = [];

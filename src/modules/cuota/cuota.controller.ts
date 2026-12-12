@@ -8,6 +8,7 @@ import {
   Patch,
   Post,
   Query,
+  Req,
   UseGuards,
 } from "@nestjs/common";
 import {
@@ -43,6 +44,25 @@ export class CuotaController {
   @ApiResponse({ status: 500, description: "Error interno del servidor" })
   findAll(@Query() query: PaginationDto) {
     return this.service.findAll(query.skip, query.limit, query.orderby);
+  }
+
+  @Get("mis-cuotas")
+  @Roles("CLIENTE", "ADMIN", "COBRANZA")
+  @ApiOperation({
+    summary: "Obtener las cuotas del cliente autenticado",
+  })
+  @ApiResponse({ status: 200 })
+  misCuotas(@Req() req: any) {
+    return this.service.misCuotas(req.user);
+  }
+
+  @Get("venta/:id")
+  @Roles("ADMIN", "COBRANZA", "VENTA", "CLIENTE")
+  @ApiOperation({ summary: "Obtener las cuotas de una venta" })
+  @ApiParam({ name: "id", type: Number })
+  @ApiResponse({ status: 200 })
+  porVenta(@Param("id", ParseIntPipe) id: number, @Req() req: any) {
+    return this.service.porVenta(id, req.user);
   }
 
   @Get(":id")

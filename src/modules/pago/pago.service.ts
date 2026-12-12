@@ -36,15 +36,18 @@ export class PagoService {
   ) {}
 
   async findAll(q: PaginationDto, user?: any): Promise<ResponseDTO<any[]>> {
+    const skip = Number(q?.skip) || 0;
+    const limit = Number(q?.limit) || 10;
+
     const qb = this.pagos
       .createQueryBuilder("p")
       .leftJoinAndSelect("p.venta", "v")
       .leftJoinAndSelect("v.comprador", "comprador")
       .leftJoinAndSelect("v.vendedor", "vendedor")
-      .orderBy("p.fecha_pago", "DESC")
+      .orderBy("p.fechaPago", "DESC")
       .addOrderBy("p.id", "DESC")
-      .skip(q.skip)
-      .take(q.limit);
+      .skip(skip)
+      .take(limit);
     if (user?.role === "CLIENTE")
       qb.andWhere("v.comprador_id = :compradorId", { compradorId: user.id });
     const data = await qb.getMany();
@@ -115,6 +118,19 @@ export class PagoService {
         const targets = selectedIds.length
           ? all.filter((c) => selectedIds.includes(c.id))
           : all;
+        if (
+          selectedIds.length &&
+          /cuota/i.test(String(dto.tipoPago ?? ""))
+        ) {
+          for (const target of targets) {
+            const index = all.findIndex((c) => c.id === target.id);
+            const anteriores = all.slice(0, index);
+            if (anteriores.some((c) => Number(c.saldo) > 0))
+              throw new BadRequestException(
+                "Debés abonar las cuotas anteriores antes de esta cuota.",
+              );
+          }
+        }
         let restante = total;
         for (const c of targets) {
           if (restante <= 0) break;

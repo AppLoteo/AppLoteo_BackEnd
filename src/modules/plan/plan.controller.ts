@@ -35,6 +35,7 @@ export class PlanController {
   constructor(private readonly service: PlanService) {}
 
   @Get()
+  @Roles("ADMIN", "VENTA", "COBRANZA")
   @ApiOperation({ summary: "Obtener todos los registros" })
   @ApiResponse({
     status: 200,
@@ -46,6 +47,7 @@ export class PlanController {
   }
 
   @Get(":id")
+  @Roles("ADMIN", "VENTA", "COBRANZA")
   @ApiOperation({ summary: "Obtener un registro por ID" })
   @ApiParam({ name: "id", type: Number })
   @ApiResponse({ status: 200, description: "Registro obtenido correctamente" })

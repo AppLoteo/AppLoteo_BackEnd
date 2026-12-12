@@ -55,6 +55,7 @@ async function main() {
       ["ADMIN", "Acceso completo"],
       ["COBRANZA", "Gestión de cobranzas"],
       ["VENTA", "Gestión de ventas"],
+      ["VENTAS_COBRANZA", "Gestión de ventas y cobranzas"],
       ["CLIENTE", "Acceso al perfil propio"],
     ] as const) {
       if (!(await rr.findOneBy({ nombre }))) {
@@ -81,8 +82,6 @@ async function main() {
           telefono: null,
           passwordHash: await bcrypt.hash(pass, 12),
           roleId: role.id,
-          clientId: null,
-          activo: true,
         });
         await ur.save(u);
       }
@@ -120,6 +119,27 @@ async function main() {
       "maria.acosta@email.com",
       "CLIENTE",
     );
+
+    // ---------------------------------------------------------------
+    // PLANES DE PAGO
+    // id autoincremental, nombre, cantidad de cuotas (0 = contado),
+    // interes (0 = sin interes) y bonificacion (% de descuento).
+    // El importe de cada cuota se calcula en el front: precio de lista
+    // dividido la cantidad de cuotas (mas interes si lo hubiera).
+    // ---------------------------------------------------------------
+    const pr = ds.getRepository(PlanPago);
+    for (const [nombre, cantidadCuotas, interes, bonificaciones] of [
+      ["Contado", 0, 0, 0],
+      ["Plan 24", 24, 0, 0],
+      ["Plan 60", 60, 0, 0],
+      ["Plan 120", 120, 0, 0],
+    ] as const) {
+      if (!(await pr.findOneBy({ nombre }))) {
+        await pr.save(
+          pr.create({ nombre, cantidadCuotas, interes, bonificaciones }),
+        );
+      }
+    }
 
     process.stdout.write("Seed completed.\n");
   } catch (error) {

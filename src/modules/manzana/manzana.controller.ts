@@ -29,12 +29,12 @@ import { UpdateManzanaDto } from "./dto/update-manzana.dto.js";
 @ApiTags("Manzanas")
 @ApiBearerAuth()
 @UseGuards(AuthGuard, RolesGuard)
-@Roles("ADMIN")
 @Controller("manzanas")
 export class ManzanaController {
   constructor(private readonly service: ManzanaService) {}
 
   @Get()
+  @Roles("ADMIN", "VENTAS", "COBRANZA")
   @ApiOperation({ summary: "Obtener todos los registros" })
   @ApiResponse({
     status: 200,
@@ -46,6 +46,7 @@ export class ManzanaController {
   }
 
   @Get(":id")
+  @Roles("ADMIN", "VENTAS", "COBRANZA")
   @ApiOperation({ summary: "Obtener un registro por ID" })
   @ApiParam({ name: "id", type: Number })
   @ApiResponse({ status: 200, description: "Registro obtenido correctamente" })
@@ -55,6 +56,7 @@ export class ManzanaController {
   }
 
   @Post()
+  @Roles("ADMIN")
   @ApiOperation({ summary: "Crear un registro" })
   @ApiBody({ type: CreateManzanaDto })
   @ApiResponse({ status: 201, description: "Registro creado correctamente" })
@@ -64,6 +66,7 @@ export class ManzanaController {
   }
 
   @Patch(":id")
+  @Roles("ADMIN")
   @ApiOperation({ summary: "Actualizar un registro" })
   @ApiParam({ name: "id", type: Number })
   @ApiBody({ type: UpdateManzanaDto })
@@ -78,6 +81,7 @@ export class ManzanaController {
   }
 
   @Delete(":id")
+  @Roles("ADMIN")
   @ApiOperation({ summary: "Eliminar un registro" })
   @ApiParam({ name: "id", type: Number })
   @ApiResponse({ status: 200, description: "Registro eliminado correctamente" })

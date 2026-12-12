@@ -10,6 +10,8 @@
     "start:dev": "nest start --watch",
     "start:prod": "node --enable-source-maps ./dist/main.js",
     "seed": "tsx --tsconfig tsconfig.json src/database/seeds/run-seeds.ts",
+    "db:reset": "tsx --tsconfig tsconfig.json src/database/reset-db.ts",
+    "db:reset:yes": "tsx --tsconfig tsconfig.json src/database/reset-db.ts --yes",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
@@ -27,6 +29,7 @@
     "express": "^5.2.1",
     "multer": "^2.4.0",
     "mysql2": "^3.24.5",
+    "nodemailer": "^6.9.14",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
     "swagger-ui-express": "^5.0.1",
@@ -39,6 +42,7 @@
     "@types/express": "^5.0.6",
     "@types/multer": "^2.3.0",
     "@types/node": "^24.19.1",
+    "@types/nodemailer": "^6.4.15",
     "ts-node": "^10.9.2",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3"

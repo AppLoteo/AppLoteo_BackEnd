@@ -42,6 +42,12 @@ import { ReporteModule } from "./modules/reporte/reporte.module.js";
 import { DashboardModule } from "./modules/dashboard/dashboard.module.js";
 import { CotizacionModule } from "./modules/cotizacion/cotizacion.module.js";
 import { UploadModule } from "./modules/upload/upload.module.js";
+import { ReservaModule } from "./modules/reserva/reserva.module.js";
+import { Reserva } from "./modules/reserva/entities/reserva.entity.js";
+import { MailModule } from "./common/mail/mail.module.js";
+import { CuentaModule } from "./modules/cuenta/cuenta.module.js";
+import { PasswordReset } from "./modules/cuenta/entities/password-reset.entity.js";
+import { EmailVerification } from "./modules/auth/entities/email-verification.entity.js";
 
 @Module({
   imports: [
@@ -70,8 +76,11 @@ import { UploadModule } from "./modules/upload/upload.module.js";
           Pago,
           PagoCuota,
           PagoMedio,
+          Reserva,
+          PasswordReset,
+          EmailVerification,
         ],
-        synchronize: false,
+        synchronize: true,
       }),
     }),
     JwtModule.registerAsync({
@@ -102,6 +111,9 @@ import { UploadModule } from "./modules/upload/upload.module.js";
     DashboardModule,
     CotizacionModule,
     UploadModule,
+    ReservaModule,
+    MailModule,
+    CuentaModule,
   ],
   controllers: [AppController],
   providers: [AppService],

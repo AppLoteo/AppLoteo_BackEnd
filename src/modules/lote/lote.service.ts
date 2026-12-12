@@ -40,14 +40,18 @@ export class LoteService {
     const servicios = (lot.servicios ?? [])
       .map((item) => item.servicio)
       .filter(Boolean);
+    const precio = Number(lot.precio || 0);
     return {
       ...lot,
       servicios,
+      precioVenta: money(Math.max(0, precio)),
       displayStatus: this.statusLabel(lot.estado),
-      comprador: sale
+      comprador: sale && sale.comprador
         ? `${sale.comprador.nombre} ${sale.comprador.apellido}`
         : null,
-      compradorDni: sale?.comprador.dni ?? null,
+      compradorDni: sale?.comprador?.dni ?? null,
+      compradorTelefono1: (sale?.comprador as any)?.telefono ?? null,
+      compradorTelefono2: (sale?.comprador as any)?.telefono2 ?? null,
     };
   }
 
@@ -66,7 +70,6 @@ export class LoteService {
       .leftJoinAndSelect("ls.servicio", "s")
       .orderBy("lo.nombre", "ASC")
       .addOrderBy("m.nombre", "ASC")
-      .addOrderBy("l.codigo", "ASC")
       .skip(q.skip)
       .take(q.limit);
 
@@ -89,11 +92,11 @@ export class LoteService {
     return (
       (
         {
-          LIBRE: "Libre",
+          DISPONIBLE: "Disponible",
           RESERVADO: "Reservado",
           VENDIDO: "Vendido",
         } as Record<string, string>
-      )[status] ?? "Libre"
+      )[status] ?? "Disponible"
     );
   }
 
@@ -115,7 +118,7 @@ export class LoteService {
     };
   }
 
-async create(dto: CreateLoteDto): Promise<ResponseDTO<any>> {
+  async create(dto: CreateLoteDto): Promise<ResponseDTO<any>> {
     const manzana = await this.manzanas.findOneBy({ id: dto.manzanaId });
     if (!manzana)
       throw new BadRequestException("La manzana indicada no existe");
@@ -147,19 +150,49 @@ async create(dto: CreateLoteDto): Promise<ResponseDTO<any>> {
 
     try {
       const id = await this.dataSource.transaction(async (manager) => {
-        const lote = manager.getRepository(Lote).create({
-          manzanaId: dto.manzanaId,
-          codigo: dto.codigo,
-          largo: money(dto.largo),
-          ancho: money(dto.ancho),
-          superficie: money(dto.largo) * money(dto.ancho),
-          precio: money(dto.precio),
-          estado: dto.estado ?? LoteEstado.LIBRE,
-          direccion: dto.direccion ?? null,
-          entreCalle1: dto.entreCalle1 ?? null,
-          entreCalle2: dto.entreCalle2 ?? null,
+        const loteRepo = manager.getRepository(Lote);
+
+        // Si existe un lote con el mismo nombre en la misma manzana pero
+        // fue eliminado (soft-delete), lo recuperamos y lo pisamos con los
+        // datos nuevos. Asi se puede volver a crear un lote con un nombre
+        // que antes se habia borrado, sin chocar con el indice unico.
+        const eliminado = await loteRepo.findOne({
+          where: { manzanaId: dto.manzanaId, nombre: dto.nombre },
+          withDeleted: true,
         });
-        const saved = await manager.getRepository(Lote).save(lote);
+
+        let lote: Lote;
+        if (eliminado && eliminado.deletedAt) {
+          lote = eliminado;
+          lote.deletedAt = undefined;
+          lote.largo = money(dto.largo);
+          lote.ancho = money(dto.ancho);
+          lote.superficie = money(dto.largo) * money(dto.ancho);
+          lote.precio = money(dto.precio);
+          lote.estado = dto.estado ?? LoteEstado.DISPONIBLE;
+          lote.calle_1 = dto.calle_1 ?? null;
+          lote.calle_2 = dto.calle_2 ?? null;
+          lote.calle_3 = dto.calle_3 ?? null;
+          lote.parcela = dto.parcela ?? null;
+          // Limpiamos los servicios viejos del lote recuperado.
+          await manager.getRepository(LoteServicio).delete({ loteId: lote.id });
+        } else {
+          lote = loteRepo.create({
+            manzanaId: dto.manzanaId,
+            nombre: dto.nombre,
+            largo: money(dto.largo),
+            ancho: money(dto.ancho),
+            superficie: money(dto.largo) * money(dto.ancho),
+            precio: money(dto.precio),
+            estado: dto.estado ?? LoteEstado.DISPONIBLE,
+            calle_1: dto.calle_1 ?? null,
+            calle_2: dto.calle_2 ?? null,
+            calle_3: dto.calle_3 ?? null,
+            parcela: dto.parcela ?? null,
+          });
+        }
+        const saved = await loteRepo.save(lote);
+        /*(await manager.getRepository(Lote).save(lote)) as Lote;*/
 
         if (servicios.length > 0) {
           const loteServiciosToSave = servicios.map((s) =>
@@ -191,7 +224,7 @@ async create(dto: CreateLoteDto): Promise<ResponseDTO<any>> {
     }
   }
 
- /*
+  /*
   async create(dto: CreateLoteDto): Promise<ResponseDTO<any>> {
     const manzana = await this.manzanas.findOneBy({ id: dto.manzanaId });
     if (!manzana)
@@ -231,7 +264,7 @@ async create(dto: CreateLoteDto): Promise<ResponseDTO<any>> {
           ancho: money(dto.ancho),
           superficie: money(dto.largo) * money(dto.ancho),
           precio: money(dto.precio),
-          estado: dto.estado ?? LoteEstado.LIBRE,
+          estado: dto.estado ?? LoteEstado.DISPONIBLE,
           direccion: dto.direccion ?? null,
           entreCalle1: dto.entreCalle1 ?? null,
           entreCalle2: dto.entreCalle2 ?? null,
@@ -275,18 +308,17 @@ async create(dto: CreateLoteDto): Promise<ResponseDTO<any>> {
       lote.manzanaId = dto.manzanaId;
     }
 
-    if (dto.codigo !== undefined) lote.codigo = dto.codigo;
+    if (dto.nombre !== undefined) lote.nombre = dto.nombre;
     if (dto.largo !== undefined) lote.largo = money(dto.largo);
     if (dto.ancho !== undefined) lote.ancho = money(dto.ancho);
     lote.superficie = money(lote.largo) * money(lote.ancho);
     if (dto.precio !== undefined) lote.precio = money(dto.precio);
     if (dto.estado !== undefined) lote.estado = dto.estado;
-    if (dto.direccion !== undefined) lote.direccion = dto.direccion ?? null;
-    if (dto.entreCalle1 !== undefined)
-      lote.entreCalle1 = dto.entreCalle1 ?? null;
-    if (dto.entreCalle2 !== undefined)
-      lote.entreCalle2 = dto.entreCalle2 ?? null;
-
+    if (dto.calle_1 !== undefined) lote.calle_1 = dto.calle_1 ?? null;
+    if (dto.calle_2 !== undefined) lote.calle_2 = dto.calle_2 ?? null;
+    if (dto.calle_3 !== undefined) lote.calle_3 = dto.calle_3 ?? null;
+    if (dto.parcela !== undefined) lote.parcela = dto.parcela ?? null;
+    
     let servicioIds: number[] | undefined = undefined;
     let servicios: Servicio[] = [];
 
@@ -338,7 +370,7 @@ async create(dto: CreateLoteDto): Promise<ResponseDTO<any>> {
     } catch (error: any) {
       if (error?.code === "ER_DUP_ENTRY")
         throw new BadRequestException(
-          "Ya existe un lote con ese código dentro de la manzana",
+          "Ya existe un lote con ese nombre dentro de la manzana",
         );
       if (error instanceof BadRequestException) throw error;
       throw new InternalServerErrorException(

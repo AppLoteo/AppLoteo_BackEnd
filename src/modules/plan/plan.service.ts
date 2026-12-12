@@ -26,21 +26,27 @@ export class PlanService {
     orderby?: string,
   ): Promise<ResponseDTO<PlanPago[]>> {
     const order = resolveOrder(this.repository, orderby);
+
     const data = await this.repository.find({
       skip,
       take: limit,
       ...(order ? { order } : {}),
     });
+
     return {
       statusCode: HttpStatus.OK,
-      message: "planes de pago obtenidos correctamente",
+      message: "Planes de pago obtenidos correctamente",
       data,
     };
   }
 
   async getById(id: number): Promise<ResponseDTO<PlanPago>> {
-    const data = await this.repository.findOne({ where: { id } as any });
-    if (!data) throw new NotFoundException("PlanPago no encontrado");
+    const data = await this.repository.findOne({ where: { id } });
+
+    if (!data) {
+      throw new NotFoundException("PlanPago no encontrado");
+    }
+
     return {
       statusCode: HttpStatus.OK,
       message: "PlanPago obtenido correctamente",
@@ -103,10 +109,15 @@ export class PlanService {
   }
 
   async remove(id: number): Promise<ResponseDTO> {
-    const current = await this.repository.findOne({ where: { id } as any });
-    if (!current) throw new NotFoundException("PlanPago no encontrado");
+    const current = await this.repository.findOne({ where: { id } });
+
+    if (!current) {
+      throw new NotFoundException("PlanPago no encontrado");
+    }
+
     try {
       await this.repository.softRemove(current);
+
       return {
         statusCode: HttpStatus.OK,
         message: "PlanPago eliminado correctamente",

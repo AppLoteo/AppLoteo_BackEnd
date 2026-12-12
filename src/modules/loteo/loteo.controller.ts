@@ -29,12 +29,12 @@ import { UpdateLoteoDto } from "./dto/update-loteo.dto.js";
 @ApiTags("Loteos")
 @ApiBearerAuth()
 @UseGuards(AuthGuard, RolesGuard)
-@Roles("ADMIN")
 @Controller("loteos")
 export class LoteoController {
   constructor(private readonly service: LoteoService) {}
 
   @Get()
+  @Roles("ADMIN", "VENTAS", "COBRANZA")
   @ApiOperation({ summary: "Obtener todos los registros" })
   @ApiResponse({
     status: 200,
@@ -46,6 +46,7 @@ export class LoteoController {
   }
 
   @Get(":id")
+  @Roles("ADMIN", "VENTAS", "COBRANZA")
   @ApiOperation({ summary: "Obtener un registro por ID" })
   @ApiParam({ name: "id", type: Number })
   @ApiResponse({ status: 200, description: "Registro obtenido correctamente" })
@@ -55,6 +56,7 @@ export class LoteoController {
   }
 
   @Post()
+  @Roles("ADMIN")
   @ApiOperation({ summary: "Crear un registro" })
   @ApiBody({ type: CreateLoteoDto })
   @ApiResponse({ status: 201, description: "Registro creado correctamente" })
@@ -64,6 +66,7 @@ export class LoteoController {
   }
 
   @Patch(":id")
+  @Roles("ADMIN")
   @ApiOperation({ summary: "Actualizar un registro" })
   @ApiParam({ name: "id", type: Number })
   @ApiBody({ type: UpdateLoteoDto })
@@ -78,6 +81,7 @@ export class LoteoController {
   }
 
   @Delete(":id")
+  @Roles("ADMIN")
   @ApiOperation({ summary: "Eliminar un registro" })
   @ApiParam({ name: "id", type: Number })
   @ApiResponse({ status: 200, description: "Registro eliminado correctamente" })

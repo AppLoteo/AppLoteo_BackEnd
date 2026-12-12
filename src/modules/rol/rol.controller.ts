@@ -29,12 +29,12 @@ import { UpdateRolDto } from "./dto/update-rol.dto.js";
 @ApiTags("Roles")
 @ApiBearerAuth()
 @UseGuards(AuthGuard, RolesGuard)
-@Roles("ADMIN")
 @Controller("roles")
 export class RolController {
   constructor(private readonly service: RolService) {}
 
   @Get()
+  @Roles("ADMIN", "VENTAS", "COBRANZA")
   @ApiOperation({ summary: "Obtener todos los registros" })
   @ApiResponse({
     status: 200,
@@ -42,10 +42,14 @@ export class RolController {
   })
   @ApiResponse({ status: 500, description: "Error interno del servidor" })
   findAll(@Query() query: PaginationDto) {
-    return this.service.findAll(query.skip, query.limit, query.orderby);
+    const skip = Number(query.skip) || 0;
+    const limit = Number(query.limit) || 10;
+    return this.service.findAll(skip, limit, query.orderby);
+    //return this.service.findAll(query.skip, query.limit, query.orderby);
   }
 
   @Get(":id")
+  @Roles("ADMIN", "VENTAS", "COBRANZA")
   @ApiOperation({ summary: "Obtener un registro por ID" })
   @ApiParam({ name: "id", type: Number })
   @ApiResponse({ status: 200, description: "Registro obtenido correctamente" })
@@ -55,6 +59,7 @@ export class RolController {
   }
 
   @Post()
+  @Roles("ADMIN")
   @ApiOperation({ summary: "Crear un registro" })
   @ApiBody({ type: CreateRolDto })
   @ApiResponse({ status: 201, description: "Registro creado correctamente" })
@@ -64,6 +69,7 @@ export class RolController {
   }
 
   @Patch(":id")
+  @Roles("ADMIN")
   @ApiOperation({ summary: "Actualizar un registro" })
   @ApiParam({ name: "id", type: Number })
   @ApiBody({ type: UpdateRolDto })
@@ -78,6 +84,7 @@ export class RolController {
   }
 
   @Delete(":id")
+  @Roles("ADMIN")
   @ApiOperation({ summary: "Eliminar un registro" })
   @ApiParam({ name: "id", type: Number })
   @ApiResponse({ status: 200, description: "Registro eliminado correctamente" })

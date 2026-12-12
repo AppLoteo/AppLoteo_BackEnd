@@ -14,13 +14,13 @@ import type { Manzana } from "../../manzana/entities/manzana.entity.js";
 import type { LoteServicio } from "../../lote-servicio/entities/lote-servicio.entity.js";
 
 export enum LoteEstado {
-  LIBRE = "LIBRE",
+  DISPONIBLE = "DISPONIBLE",
   RESERVADO = "RESERVADO",
   VENDIDO = "VENDIDO",
 }
 
 @Entity("lotes")
-@Unique("uq_lote_manzana_codigo", ["manzanaId", "codigo"])
+@Unique("uq_lote_manzana_nombre", ["manzanaId", "nombre"])
 export class Lote {
   @PrimaryGeneratedColumn()
   id!: number;
@@ -36,8 +36,8 @@ export class Lote {
   @JoinColumn({ name: "manzana_id" })
   manzana!: Manzana;
 
-  @Column({ type: "varchar", length: 50 })
-  codigo!: string;
+  @Column({ type: "varchar", length: 100 })
+  nombre!: string;
 
   @Column({ type: "decimal", precision: 12, scale: 2, default: 0 })
   largo!: number;
@@ -51,27 +51,40 @@ export class Lote {
   @Column({ type: "decimal", precision: 16, scale: 2, default: 0 })
   precio!: number;
 
-  @Column({ type: "enum", enum: LoteEstado, default: LoteEstado.LIBRE })
+  @Column({ type: "enum", enum: LoteEstado, default: LoteEstado.DISPONIBLE })
   estado!: LoteEstado;
 
-  @Column({ type: "varchar", length: 180, nullable: true })
-  direccion!: string | null;
-
   @Column({
-    name: "entre_calle_1",
+    name: "calle_1",
     type: "varchar",
     length: 180,
     nullable: true,
   })
-  entreCalle1!: string | null;
+  calle_1!: string | null;
 
   @Column({
-    name: "entre_calle_2",
+    name: "calle_2",
     type: "varchar",
     length: 180,
     nullable: true,
   })
-  entreCalle2!: string | null;
+  calle_2!: string | null;
+
+  @Column({
+    name: "calle_3",
+    type: "varchar",
+    length: 180,
+    nullable: true,
+  })
+  calle_3!: string | null;
+
+  @Column({
+    name: "parcela",
+    type: "varchar",
+    length: 100,
+    nullable: true,
+  })
+  parcela!: string | null;
 
   @OneToMany("LoteServicio", "lote")
   servicios!: LoteServicio[];
@@ -84,4 +97,6 @@ export class Lote {
 
   @DeleteDateColumn({ name: "deleted_at", type: "datetime", precision: 6 })
   deletedAt?: Date;
+  direccion: string | null;
+  entreCalle1: string | null;
 }
