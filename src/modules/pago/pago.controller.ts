@@ -33,13 +33,13 @@ import { Roles } from "../../common/decorators/roles.decorator.js";
 export class PagoController {
   constructor(private readonly service: PagoService) {}
   @Get()
-  @Roles("ADMIN", "COBRANZA", "VENTA", "CLIENTE")
+  @Roles("ADMIN", "COBRANZA", "CLIENTE")
   @ApiOperation({ summary: "Listar pagos" })
   findAll(@Query() q: PaginationDto, @Req() req: any) {
     return this.service.findAll(q, req.user);
   }
   @Get(":id")
-  @Roles("ADMIN", "COBRANZA", "VENTA", "CLIENTE")
+  @Roles("ADMIN", "COBRANZA", "CLIENTE")
   @ApiOperation({ summary: "Obtener pago por ID" })
   @ApiParam({ name: "id", type: Number })
   getById(@Param("id", ParseIntPipe) id: number, @Req() req: any) {

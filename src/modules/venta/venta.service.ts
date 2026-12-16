@@ -118,11 +118,24 @@ export class VentaService {
     if (lote.estado === LoteEstado.VENDIDO)
       throw new BadRequestException("El lote ya está vendido");
 
+    // Defensa extra: no vender si ya existe venta activa para el lote.
+    const ventaActiva = await this.ventas.findOne({
+      where: { loteId: lote.id, estado: VentaEstado.ACTIVA },
+    });
+    if (ventaActiva)
+      throw new BadRequestException("El lote ya tiene una venta activa");
+
     const plan =
       dto.planPagoId != null
         ? await this.planes.findOneBy({ id: dto.planPagoId })
         : null;
     if (!plan) throw new BadRequestException("Seleccioná un plan de pago válido");
+
+    const fechaVenta = dto.fechaVenta ?? today();
+    if (Number.isNaN(new Date(`${fechaVenta}T00:00:00`).getTime()))
+      throw new BadRequestException("La fecha de venta es inválida");
+    if (fechaVenta < "2000-01-01")
+      throw new BadRequestException("La fecha de venta no es válida");
 
     let reserva: Reserva | null = null;
     if (dto.reservaId != null) {
@@ -133,23 +146,35 @@ export class VentaService {
         throw new BadRequestException("La reserva pertenece a otro cliente");
       if (reserva.loteId !== lote.id)
         throw new BadRequestException("La reserva pertenece a otro lote");
-      if (
-        reserva.estado !== ReservaEstado.ACTIVA &&
-        reserva.estado !== ReservaEstado.VENCIDA
-      )
+      if (reserva.estado !== ReservaEstado.ACTIVA)
         throw new BadRequestException(
-          "La reserva no está disponible para vender",
+          "La reserva no está disponible para vender (debe estar activa y vigente)",
+        );
+      if (reserva.vencimiento && reserva.vencimiento < today())
+        throw new BadRequestException(
+          "La reserva está vencida; renovala o creá una nueva antes de vender",
+        );
+      if (reserva.fechaReserva && fechaVenta < reserva.fechaReserva)
+        throw new BadRequestException(
+          "La fecha de venta no puede ser anterior a la fecha de la reserva",
         );
     }
 
-    const fechaVenta = dto.fechaVenta ?? today();
     const precioLista = money(lote.precio);
     const bonPct = money(plan.bonificaciones);
     const bonImp = money((precioLista * bonPct) / 100);
     const precioFinal = money(precioLista - bonImp);
     const entrega = money(dto.entrega ?? 0);
+    if (entrega < 0)
+      throw new BadRequestException("La entrega no puede ser negativa");
+    if (entrega > precioLista)
+      throw new BadRequestException("La entrega no puede superar el precio del lote");
     const sena = reserva ? money(reserva.monto) : 0;
     const anticipo = money(sena + entrega);
+    if (anticipo > precioFinal)
+      throw new BadRequestException(
+        "La suma de seña y entrega no puede superar el precio final del lote",
+      );
     const anticipoRequerido = money(plan.anticipo);
     if (anticipoRequerido > 0 && anticipo + 0.001 < anticipoRequerido)
       throw new BadRequestException(

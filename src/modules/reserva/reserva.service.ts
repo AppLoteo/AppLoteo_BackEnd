@@ -11,6 +11,7 @@ import { Reserva, ReservaEstado } from "./entities/reserva.entity.js";
 import { Lote, LoteEstado } from "../lote/entities/lote.entity.js";
 import { PlanPago } from "../plan/entities/plan.entity.js";
 import { User } from "../usuario/entities/user.entity.js";
+import { Venta, VentaEstado } from "../venta/entities/venta.entity.js";
 import { CreateReservaDto } from "./dto/create-reserva.dto.js";
 import { UpdateReservaDto } from "./dto/update-reserva.dto.js";
 import { FilterReservaDto } from "./dto/filter-reserva.dto.js";
@@ -158,14 +159,45 @@ export class ReservaService {
 
   private async validarLoteDisponible(
     loteId: number,
-    loteActual?: Lote | null,
+    options?: { loteActual?: Lote | null; excludeReservaId?: number },
   ): Promise<Lote> {
+    const loteActual = options?.loteActual ?? null;
     const lote = loteActual ?? (await this.lotes.findOneBy({ id: loteId }));
     if (!lote) throw new BadRequestException("El lote indicado no existe");
     if (lote.estado === LoteEstado.VENDIDO)
       throw new BadRequestException("El lote ya está vendido");
-    if (lote.id !== loteActual?.id && lote.estado === LoteEstado.RESERVADO)
-      throw new BadRequestException("El lote ya tiene una reserva activa");
+
+    // Defensa en BD: no reservar si hay venta activa.
+    const ventaActiva = await this.ds.getRepository(Venta).findOne({
+      where: { loteId: lote.id, estado: VentaEstado.ACTIVA } as any,
+    });
+    if (ventaActiva)
+      throw new BadRequestException("El lote ya tiene una venta activa");
+
+    // Bloquea solo reservas ACTIVAS no vencidas. Las vencidas deben cancelarse/renovarse,
+    // pero no deben permitir doble reserva silenciosa: se informa explícitamente.
+    const qb = this.reservas
+      .createQueryBuilder("r")
+      .where("r.lote_id = :loteId", { loteId: lote.id })
+      .andWhere("r.estado IN (:...estados)", {
+        estados: [ReservaEstado.ACTIVA, ReservaEstado.VENCIDA],
+      });
+    if (options?.excludeReservaId) {
+      qb.andWhere("r.id <> :excludeId", { excludeId: options.excludeReservaId });
+    }
+    const reservaConflictiva = await qb.getOne();
+    if (reservaConflictiva) {
+      const vencida =
+        reservaConflictiva.estado === ReservaEstado.VENCIDA ||
+        (!!reservaConflictiva.vencimiento && reservaConflictiva.vencimiento < today());
+      if (vencida) {
+        throw new BadRequestException(
+          "El lote tiene una reserva vencida pendiente de cancelación o renovación",
+        );
+      }
+      throw new BadRequestException("El lote ya tiene una reserva activa o vigente");
+    }
+
     return lote;
   }
 
@@ -192,8 +224,14 @@ export class ReservaService {
   }
 
   async create(dto: CreateReservaDto, user?: any): Promise<ResponseDTO<any>> {
-    const cliente = await this.users.findOneBy({ id: dto.clienteId });
+    const cliente = await this.users.findOne({
+      where: { id: dto.clienteId },
+      relations: ["role"],
+    });
     if (!cliente) throw new BadRequestException("El cliente indicado no existe");
+    const roleNombre = String((cliente as any).role?.nombre ?? "").toUpperCase();
+    if (roleNombre && roleNombre !== "CLIENTE")
+      throw new BadRequestException("El usuario seleccionado no es un cliente válido para reservar");
 
     const plan = await this.planes.findOneBy({ id: dto.planesPagoId });
     if (!plan) throw new BadRequestException("El plan de pago indicado no existe");
@@ -204,6 +242,17 @@ export class ReservaService {
     const vendedor = await this.users.findOneBy({ id: vendedorId });
     if (!vendedor) throw new BadRequestException("El vendedor indicado no existe");
 
+    const fechaReserva = dto.fechaReserva ?? today();
+    const vencimiento = dto.vencimiento;
+    if (Number.isNaN(new Date(`${fechaReserva}T00:00:00`).getTime()))
+      throw new BadRequestException("La fecha de reserva es inválida");
+    if (Number.isNaN(new Date(`${vencimiento}T00:00:00`).getTime()))
+      throw new BadRequestException("La fecha de vencimiento es inválida");
+    if (vencimiento < fechaReserva)
+      throw new BadRequestException("El vencimiento no puede ser anterior a la fecha de reserva");
+    if (vencimiento < today())
+      throw new BadRequestException("El vencimiento no puede estar en el pasado");
+
     const lote = await this.validarLoteDisponible(dto.loteId);
     const precioLote = Number(lote.precio || 0);
     if (precioLote > 0 && Number(dto.monto) > precioLote)
@@ -212,7 +261,6 @@ export class ReservaService {
       );
 
     const economia = this.calcularEconomicos(precioLote, Number(dto.monto), plan);
-    const fechaReserva = dto.fechaReserva ?? today();
 
     const reservaId = await this.ds.transaction(async (m) => {
       const reserva = m.getRepository(Reserva).create({
@@ -252,10 +300,10 @@ export class ReservaService {
     if (!cliente) throw new BadRequestException("El cliente indicado no existe");
 
     const loteId = dto.loteId ?? r.loteId;
-    const lote = await this.validarLoteDisponible(
-      loteId,
-      loteId === r.loteId ? await this.lotes.findOneBy({ id: r.loteId }) : undefined,
-    );
+    const lote = await this.validarLoteDisponible(loteId, {
+      loteActual: loteId === r.loteId ? await this.lotes.findOneBy({ id: r.loteId }) : undefined,
+      excludeReservaId: r.id,
+    });
     const precioLote = Number(lote.precio || 0);
     const monto = money(dto.monto ?? r.monto);
     if (precioLote > 0 && monto > precioLote)
