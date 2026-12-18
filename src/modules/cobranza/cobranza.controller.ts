@@ -27,8 +27,8 @@ export class CobranzaController {
   @Roles("ADMIN", "COBRANZA")
   @ApiOperation({ summary: "Obtener compradores con deuda" })
   @ApiResponse({ status: 200 })
-  deudores() {
-    return this.service.deudores();
+  deudores(@Req() req: any) {
+    return this.service.deudores(req.user);
   }
   @Get("comprador/:id")
   @Roles("ADMIN", "COBRANZA", "CLIENTE")

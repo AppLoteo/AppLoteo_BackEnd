@@ -171,20 +171,30 @@ export class VentaService {
       throw new BadRequestException("La entrega no puede superar el precio del lote");
     const sena = reserva ? money(reserva.monto) : 0;
     const anticipo = money(sena + entrega);
-    if (anticipo > precioFinal)
-      throw new BadRequestException(
-        "La suma de seña y entrega no puede superar el precio final del lote",
-      );
-    const anticipoRequerido = money(plan.anticipo);
-    if (anticipoRequerido > 0 && anticipo + 0.001 < anticipoRequerido)
-      throw new BadRequestException(
-        `La reserva y la entrega deben cubrir el anticipo del plan (US$ ${anticipoRequerido.toFixed(2)}).`,
-      );
+    const cantidad = Number(plan.cantidadCuotas || 0);
+    const esPlanSinCuotas = cantidad <= 0;
     const financiado = money(Math.max(0, precioFinal - anticipo));
     const interes = money(plan.interes);
     const importeInteres = roundUp2((financiado * interes) / 100);
+    const importeTotalAPagar = roundUp2(precioFinal + importeInteres);
+    if (esPlanSinCuotas) {
+      // Precio de lista - Bonificación + Interés = Entrega + Seña de reserva
+      if (Math.abs(importeTotalAPagar - anticipo) >= 0.01)
+        throw new BadRequestException(
+          "Falta completar el monto total del precio del inmueble. La suma de la entrega y la seña de reserva debe cubrir el importe total a pagar.",
+        );
+    } else {
+      if (anticipo > precioFinal)
+        throw new BadRequestException(
+          "La suma de seña y entrega no puede superar el precio final del lote",
+        );
+      const anticipoRequerido = money(plan.anticipo);
+      if (anticipoRequerido > 0 && anticipo + 0.001 < anticipoRequerido)
+        throw new BadRequestException(
+          `La reserva y la entrega deben cubrir el anticipo del plan (US$ ${anticipoRequerido.toFixed(2)}).`,
+        );
+    }
     const totalFinanciado = roundUp2(financiado + importeInteres);
-    const cantidad = Number(plan.cantidadCuotas || 0);
     const valorCuota =
       cantidad > 0 ? roundUp2(totalFinanciado / cantidad) : 0;
 
