@@ -6,7 +6,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { DataSource, Repository } from "typeorm";
+import { DataSource, EntityManager, Repository } from "typeorm";
 import { Venta, VentaEstado } from "./entities/venta.entity.js";
 import { Lote, LoteEstado } from "../lote/entities/lote.entity.js";
 import { PlanPago } from "../plan/entities/plan.entity.js";
@@ -23,7 +23,7 @@ import {
   roundUp2,
   today,
 } from "../../common/utils/helpers.js";
-import { ensureUpdateData, resolveOrder } from "../../common/utils/crud.js";
+import { ensureUpdateData } from "../../common/utils/crud.js";
 
 @Injectable()
 export class VentaService {
@@ -36,6 +36,60 @@ export class VentaService {
     @InjectRepository(Reserva) private readonly reservas: Repository<Reserva>,
     private readonly ds: DataSource,
   ) {}
+
+  private normalizeGarante(
+    input: unknown,
+    label: string,
+  ): Record<string, string> | null {
+    if (input == null) return null;
+    if (typeof input !== "object" || Array.isArray(input))
+      throw new BadRequestException(`${label} inválido`);
+    const raw = input as Record<string, unknown>;
+    const allowed = ["nombre", "apellido", "dni", "telefono", "direccion"];
+    const extra = Object.keys(raw).filter((k) => !allowed.includes(k));
+    if (extra.length > 0)
+      throw new BadRequestException(`${label} contiene campos no permitidos`);
+    const g = {
+      nombre: String(raw.nombre ?? "").trim(),
+      apellido: String(raw.apellido ?? "").trim(),
+      dni: String(raw.dni ?? "").replace(/\D/g, "").trim(),
+      telefono: String(raw.telefono ?? "").replace(/\D/g, "").trim(),
+      direccion: String(raw.direccion ?? "").trim(),
+    };
+    const any = Object.values(g).some((v) => v.length > 0);
+    if (!any) return null;
+    const missing = Object.entries(g).filter(([, v]) => !v).map(([k]) => k);
+    if (missing.length > 0)
+      throw new BadRequestException(`${label} está incompleto`);
+    if (g.nombre.length > 50 || !/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ' -]+$/.test(g.nombre))
+      throw new BadRequestException(`${label}: nombre inválido`);
+    if (g.apellido.length > 50 || !/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ' -]+$/.test(g.apellido))
+      throw new BadRequestException(`${label}: apellido inválido`);
+    if (!/^\d{7,8}$/.test(g.dni))
+      throw new BadRequestException(`${label}: DNI inválido`);
+    if (!/^\d{8,15}$/.test(g.telefono))
+      throw new BadRequestException(`${label}: teléfono inválido`);
+    if (g.direccion.length > 50)
+      throw new BadRequestException(`${label}: dirección inválida`);
+    return g;
+  }
+
+  private async recalcularEstadoVenta(
+    manager: EntityManager,
+    ventaId: number,
+  ): Promise<void> {
+    const venta = await manager.getRepository(Venta).findOneBy({ id: ventaId });
+    if (!venta || venta.estado === VentaEstado.CANCELADA) return;
+    const cuotas = await manager
+      .getRepository(Cuota)
+      .find({ where: { ventaId } });
+    const tienePendiente = cuotas.some((c) => Number(c.saldo) > 0.0001);
+    const nuevoEstado = tienePendiente ? VentaEstado.ACTIVA : VentaEstado.FINALIZADA;
+    if (venta.estado !== nuevoEstado) {
+      venta.estado = nuevoEstado;
+      await manager.getRepository(Venta).save(venta);
+    }
+  }
 
   async findAll(
     q: FilterVentaDto,
@@ -197,9 +251,21 @@ export class VentaService {
     const totalFinanciado = roundUp2(financiado + importeInteres);
     const valorCuota =
       cantidad > 0 ? roundUp2(totalFinanciado / cantidad) : 0;
+    const garante1 = this.normalizeGarante(dto.garante1, "Garante 1");
+    const garante2 = this.normalizeGarante(dto.garante2, "Garante 2");
+    const garante3 = this.normalizeGarante(dto.garante3, "Garante 3");
+    const garantes = [garante1, garante2, garante3].filter(Boolean);
+    if (garantes.length > 2)
+      throw new BadRequestException("Solo se permiten hasta 2 garantes");
 
     return this.ds
       .transaction(async (m) => {
+        const estadoInicial =
+          dto.estado === VentaEstado.CANCELADA
+            ? VentaEstado.CANCELADA
+            : cantidad > 0
+              ? VentaEstado.ACTIVA
+              : VentaEstado.FINALIZADA;
         const venta = m.getRepository(Venta).create({
           compradorId: comprador.id,
           loteId: lote.id,
@@ -220,10 +286,10 @@ export class VentaService {
           cantidadCuotas: cantidad,
           interes,
           formatoPago: dto.formatoPago ?? null,
-          garante1: dto.garante1 ?? null,
-          garante2: dto.garante2 ?? null,
-          garante3: dto.garante3 ?? null,
-          estado: dto.estado ?? VentaEstado.ACTIVA,
+          garante1: garante1 ?? null,
+          garante2: garante2 ?? null,
+          garante3: garante3 ?? null,
+          estado: estadoInicial,
         });
         const saved = await m.getRepository(Venta).save(venta);
         if (cantidad > 0) {
@@ -257,6 +323,7 @@ export class VentaService {
               { estado: ReservaEstado.CONVERTIDA },
             );
         }
+        await this.recalcularEstadoVenta(m, saved.id);
         return saved.id;
       })
       .then((ventaId) => this.getById(ventaId, user));
@@ -277,6 +344,11 @@ export class VentaService {
     delete allowed.compradorId;
     delete allowed.loteId;
     delete allowed.vendedorId;
+    if ("garante1" in allowed) allowed.garante1 = this.normalizeGarante(allowed.garante1, "Garante 1");
+    if ("garante2" in allowed) allowed.garante2 = this.normalizeGarante(allowed.garante2, "Garante 2");
+    if ("garante3" in allowed) allowed.garante3 = this.normalizeGarante(allowed.garante3, "Garante 3");
+    const gCount = [allowed.garante1 ?? v.garante1, allowed.garante2 ?? v.garante2, allowed.garante3 ?? v.garante3].filter(Boolean).length;
+    if (gCount > 2) throw new BadRequestException("Solo se permiten hasta 2 garantes");
     Object.assign(v, allowed);
     try {
       await this.ventas.save(v);
