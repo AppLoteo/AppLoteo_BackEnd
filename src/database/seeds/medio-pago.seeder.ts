@@ -7,7 +7,7 @@ export async function seedMediosPago(
   const repo = dataSource.getRepository(MedioPago);
 
   const mediosData = [
-    { nombre: "Efectivo"},
+    { nombre: "Pesos"},
     { nombre: "Transferencia bancaria"},
     { nombre: "Tarjeta de Débito"},
     { nombre: "Tarjeta de Crédito"},
@@ -15,7 +15,7 @@ export async function seedMediosPago(
     { nombre: "Mercado Pago"},
     { nombre: "Bitcoin / Cripto"},
     { nombre: "Dolar Cripto USDT/USDC"},    
-    { nombre: "Dolar Billete"},    
+    { nombre: "Dolares"},    
     { nombre: "Cheque"},
   ];
 

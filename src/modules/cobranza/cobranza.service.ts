@@ -84,6 +84,7 @@ export class CobranzaService {
         }),
         pagos: await this.pagos.find({
           where: { ventaId: v.id },
+          relations: ["mediosPago", "mediosPago.medioPago"],
           order: { fechaPago: "ASC", id: "ASC" },
         }),
       })),

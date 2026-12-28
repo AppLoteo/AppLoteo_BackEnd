@@ -20,6 +20,11 @@ import { ResponseDTO } from "../../common/dto/response.dto.js";
 import { PaginationDto } from "../../common/dto/pagination.dto.js";
 import { money } from "../../common/utils/helpers.js";
 import { ensureUpdateData } from "../../common/utils/crud.js";
+import { CotizacionService } from "../cotizacion/cotizacion.service.js";
+import {
+  MEDIOS_PAGO_COLUMNAS,
+  medioPagoPorNombre,
+} from "../../common/constants/medios-pago.js";
 
 @Injectable()
 export class PagoService {
@@ -32,6 +37,7 @@ export class PagoService {
     @InjectRepository(Venta) private readonly ventas: Repository<Venta>,
     @InjectRepository(Cuota) private readonly cuotas: Repository<Cuota>,
     @InjectRepository(MedioPago) private readonly medios: Repository<MedioPago>,
+    private readonly cotizacionService: CotizacionService,
     private readonly ds: DataSource,
   ) {}
 
@@ -64,6 +70,8 @@ export class PagoService {
       .leftJoinAndSelect("p.venta", "v")
       .leftJoinAndSelect("v.comprador", "comprador")
       .leftJoinAndSelect("v.vendedor", "vendedor")
+      .leftJoinAndSelect("p.mediosPago", "mediosPago")
+      .leftJoinAndSelect("mediosPago.medioPago", "medioPago")
       .orderBy("p.fechaPago", "DESC")
       .addOrderBy("p.id", "DESC")
       .skip(skip)
@@ -100,7 +108,7 @@ export class PagoService {
     return {
       statusCode: HttpStatus.OK,
       message: "Pago obtenido correctamente",
-      data: { ...p, cuotas, medios },
+      data: { ...p, cuotas, medios, mediosPago: medios },
     };
   }
 
@@ -114,7 +122,7 @@ export class PagoService {
     const total = money(dto.importeTotal);
     if (total <= 0)
       throw new BadRequestException("El importe total debe ser mayor a cero");
-    const moneda = dto.moneda ?? Moneda.ARS;
+    const moneda = Moneda.USD;
     const tipoPago = this.normalizeTipoPago(dto.tipoPago);
     const selectedIds = Array.from(new Set(dto.cuotaIds ?? []));
     if (tipoPago === "PAGO_CUOTAS" && selectedIds.length === 0)
@@ -127,9 +135,30 @@ export class PagoService {
       throw new BadRequestException("La suma de los medios de pago debe coincidir con el importe total");
     if (medios.some((x) => money(x.importe) <= 0))
       throw new BadRequestException("Cada medio de pago debe tener un importe mayor a cero");
+    const cotizacionDolar =
+      dto.cotizacionDolar != null && Number(dto.cotizacionDolar) > 0
+        ? Number(dto.cotizacionDolar)
+        : await this.cotizacionService.dolarValor();
+
+    const importesMedios: Record<string, number> = {};
+    for (const m of MEDIOS_PAGO_COLUMNAS) importesMedios[m.propiedad] = 0;
 
     return this.ds
       .transaction(async (m) => {
+        const medioIds = Array.from(new Set(medios.map((x) => x.medioPagoId)));
+        if (medioIds.length !== medios.length)
+          throw new BadRequestException("No repitas el mismo medio de pago");
+        for (const item of medios) {
+          const medio = await m.getRepository(MedioPago).findOneBy({ id: item.medioPagoId });
+          if (!medio) throw new BadRequestException(`El medio de pago ${item.medioPagoId} no existe`);
+          const catalogo = medioPagoPorNombre(medio.nombre);
+          if (catalogo) {
+            importesMedios[catalogo.propiedad] = money(
+              Number(importesMedios[catalogo.propiedad]) + money(item.importe),
+            );
+          }
+        }
+
         const pago = await m.getRepository(Pago).save(
           m.getRepository(Pago).create({
             ventaId: venta.id,
@@ -137,7 +166,8 @@ export class PagoService {
             fechaPago: dto.fechaPago,
             importeTotal: total,
             moneda,
-            cotizacionDolar: dto.cotizacionDolar ?? null,
+            cotizacionDolar,
+            ...importesMedios,
             observaciones: dto.observaciones ?? null,
             comprobanteUrl: dto.comprobanteUrl ?? null,
           }),
@@ -190,16 +220,11 @@ export class PagoService {
         if (tipoPago === "PAGO_LIBRE" && restante > 0)
           throw new BadRequestException("El importe supera el saldo pendiente de la venta");
 
-        const medioIds = Array.from(new Set(medios.map((x) => x.medioPagoId)));
-        if (medioIds.length !== medios.length)
-          throw new BadRequestException("No repitas el mismo medio de pago");
         for (const item of medios) {
-          const medio = await m.getRepository(MedioPago).findOneBy({ id: item.medioPagoId });
-          if (!medio) throw new BadRequestException(`El medio de pago ${item.medioPagoId} no existe`);
           await m.getRepository(PagoMedio).save(
             m.getRepository(PagoMedio).create({
               pagoId: pago.id,
-              medioPagoId: medio.id,
+              medioPagoId: item.medioPagoId,
               importe: money(item.importe),
               referencia: item.referencia ?? null,
             }),
@@ -226,7 +251,6 @@ export class PagoService {
     for (const k of [
       "fechaPago",
       "importeTotal",
-      "moneda",
       "cotizacionDolar",
       "observaciones",
       "comprobanteUrl",

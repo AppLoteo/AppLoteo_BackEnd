@@ -52,7 +52,7 @@ export class Pago {
   @Column({ name: "importe_total", type: "decimal", precision: 16, scale: 2 })
   importeTotal!: number;
 
-  @Column({ type: "enum", enum: Moneda, default: Moneda.ARS })
+  @Column({ type: "enum", enum: Moneda, default: Moneda.USD })
   moneda!: Moneda;
 
   @Column({
@@ -63,6 +63,36 @@ export class Pago {
     nullable: true,
   })
   cotizacionDolar!: number | null;
+
+  @Column({ name: "pesos", type: "decimal", precision: 16, scale: 2, default: 0 })
+  pesos!: number;
+
+  @Column({ name: "transferencia_bancaria", type: "decimal", precision: 16, scale: 2, default: 0 })
+  transferenciaBancaria!: number;
+
+  @Column({ name: "tarjeta_de_debito", type: "decimal", precision: 16, scale: 2, default: 0 })
+  tarjetaDeDebito!: number;
+
+  @Column({ name: "tarjeta_de_credito", type: "decimal", precision: 16, scale: 2, default: 0 })
+  tarjetaDeCredito!: number;
+
+  @Column({ name: "deposito_bancario", type: "decimal", precision: 16, scale: 2, default: 0 })
+  depositoBancario!: number;
+
+  @Column({ name: "mercado_pago", type: "decimal", precision: 16, scale: 2, default: 0 })
+  mercadoPago!: number;
+
+  @Column({ name: "bitcoin_cripto", type: "decimal", precision: 16, scale: 2, default: 0 })
+  bitcoinCripto!: number;
+
+  @Column({ name: "dolar_cripto_usdt_usdc", type: "decimal", precision: 16, scale: 2, default: 0 })
+  dolarCriptoUsdtUsdc!: number;
+
+  @Column({ name: "dolares", type: "decimal", precision: 16, scale: 2, default: 0 })
+  dolares!: number;
+
+  @Column({ name: "cheque", type: "decimal", precision: 16, scale: 2, default: 0 })
+  cheque!: number;
 
   @Column({ type: "text", nullable: true })
   observaciones!: string | null;
