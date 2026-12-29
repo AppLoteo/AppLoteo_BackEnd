@@ -7,11 +7,11 @@ import {
   UnauthorizedException,
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { DataSource, Repository } from "typeorm";
+import { DataSource, EntityManager, Repository } from "typeorm";
 import { Pago, Moneda } from "./entities/pago.entity.js";
 import { PagoCuota } from "../pago-cuota/entities/pago-cuota.entity.js";
 import { PagoMedio } from "../pago-medio/entities/pago-medio.entity.js";
-import { Venta } from "../venta/entities/venta.entity.js";
+import { Venta, VentaEstado } from "../venta/entities/venta.entity.js";
 import { Cuota, CuotaEstado } from "../cuota/entities/cuota.entity.js";
 import { MedioPago } from "../medio/entities/medio.entity.js";
 import { CreatePagoDto } from "./dto/create-pago.dto.js";
@@ -20,6 +20,11 @@ import { ResponseDTO } from "../../common/dto/response.dto.js";
 import { PaginationDto } from "../../common/dto/pagination.dto.js";
 import { money } from "../../common/utils/helpers.js";
 import { ensureUpdateData } from "../../common/utils/crud.js";
+import { CotizacionService } from "../cotizacion/cotizacion.service.js";
+import {
+  MEDIOS_PAGO_COLUMNAS,
+  medioPagoPorNombre,
+} from "../../common/constants/medios-pago.js";
 
 @Injectable()
 export class PagoService {
@@ -32,8 +37,29 @@ export class PagoService {
     @InjectRepository(Venta) private readonly ventas: Repository<Venta>,
     @InjectRepository(Cuota) private readonly cuotas: Repository<Cuota>,
     @InjectRepository(MedioPago) private readonly medios: Repository<MedioPago>,
+    private readonly cotizacionService: CotizacionService,
     private readonly ds: DataSource,
   ) {}
+
+  private normalizeTipoPago(tipo?: string | null) {
+    const raw = String(tipo ?? "").trim().toLowerCase();
+    if (!raw) return "PAGO_CUOTAS";
+    if (raw.includes("libre")) return "PAGO_LIBRE";
+    if (raw.includes("cuota")) return "PAGO_CUOTAS";
+    throw new BadRequestException("Tipo de pago inválido");
+  }
+
+  private async recalcularEstadoVenta(manager: EntityManager, ventaId: number) {
+    const venta = await manager.getRepository(Venta).findOneBy({ id: ventaId });
+    if (!venta || venta.estado === VentaEstado.CANCELADA) return;
+    const cuotas = await manager.getRepository(Cuota).find({ where: { ventaId } });
+    const pendiente = cuotas.some((c) => Number(c.saldo) > 0.0001);
+    const nuevo = pendiente ? VentaEstado.ACTIVA : VentaEstado.FINALIZADA;
+    if (venta.estado !== nuevo) {
+      venta.estado = nuevo;
+      await manager.getRepository(Venta).save(venta);
+    }
+  }
 
   async findAll(q: PaginationDto, user?: any): Promise<ResponseDTO<any[]>> {
     const skip = Number(q?.skip) || 0;
@@ -44,6 +70,8 @@ export class PagoService {
       .leftJoinAndSelect("p.venta", "v")
       .leftJoinAndSelect("v.comprador", "comprador")
       .leftJoinAndSelect("v.vendedor", "vendedor")
+      .leftJoinAndSelect("p.mediosPago", "mediosPago")
+      .leftJoinAndSelect("mediosPago.medioPago", "medioPago")
       .orderBy("p.fechaPago", "DESC")
       .addOrderBy("p.id", "DESC")
       .skip(skip)
@@ -80,7 +108,7 @@ export class PagoService {
     return {
       statusCode: HttpStatus.OK,
       message: "Pago obtenido correctamente",
-      data: { ...p, cuotas, medios },
+      data: { ...p, cuotas, medios, mediosPago: medios },
     };
   }
 
@@ -94,9 +122,43 @@ export class PagoService {
     const total = money(dto.importeTotal);
     if (total <= 0)
       throw new BadRequestException("El importe total debe ser mayor a cero");
-    const moneda = dto.moneda ?? Moneda.ARS;
+    const moneda = Moneda.USD;
+    const tipoPago = this.normalizeTipoPago(dto.tipoPago);
+    const selectedIds = Array.from(new Set(dto.cuotaIds ?? []));
+    if (tipoPago === "PAGO_CUOTAS" && selectedIds.length === 0)
+      throw new BadRequestException("Seleccioná al menos una cuota para cobrar");
+    const medios = dto.mediosPago ?? [];
+    if (medios.length === 0)
+      throw new BadRequestException("Seleccioná al menos un medio de pago");
+    const sumaMedios = money(medios.reduce((a, x) => a + money(x.importe), 0));
+    if (Math.abs(sumaMedios - total) > 0.01)
+      throw new BadRequestException("La suma de los medios de pago debe coincidir con el importe total");
+    if (medios.some((x) => money(x.importe) <= 0))
+      throw new BadRequestException("Cada medio de pago debe tener un importe mayor a cero");
+    const cotizacionDolar =
+      dto.cotizacionDolar != null && Number(dto.cotizacionDolar) > 0
+        ? Number(dto.cotizacionDolar)
+        : await this.cotizacionService.dolarValor();
+
+    const importesMedios: Record<string, number> = {};
+    for (const m of MEDIOS_PAGO_COLUMNAS) importesMedios[m.propiedad] = 0;
+
     return this.ds
       .transaction(async (m) => {
+        const medioIds = Array.from(new Set(medios.map((x) => x.medioPagoId)));
+        if (medioIds.length !== medios.length)
+          throw new BadRequestException("No repitas el mismo medio de pago");
+        for (const item of medios) {
+          const medio = await m.getRepository(MedioPago).findOneBy({ id: item.medioPagoId });
+          if (!medio) throw new BadRequestException(`El medio de pago ${item.medioPagoId} no existe`);
+          const catalogo = medioPagoPorNombre(medio.nombre);
+          if (catalogo) {
+            importesMedios[catalogo.propiedad] = money(
+              Number(importesMedios[catalogo.propiedad]) + money(item.importe),
+            );
+          }
+        }
+
         const pago = await m.getRepository(Pago).save(
           m.getRepository(Pago).create({
             ventaId: venta.id,
@@ -104,33 +166,36 @@ export class PagoService {
             fechaPago: dto.fechaPago,
             importeTotal: total,
             moneda,
-            cotizacionDolar: dto.cotizacionDolar ?? null,
+            cotizacionDolar,
+            ...importesMedios,
             observaciones: dto.observaciones ?? null,
             comprobanteUrl: dto.comprobanteUrl ?? null,
           }),
         );
         const cuotaRepo = m.getRepository(Cuota);
-        const selectedIds = dto.cuotaIds ?? [];
         const all = await cuotaRepo.find({
           where: { ventaId: venta.id },
           order: { numero: "ASC" },
         });
-        const targets = selectedIds.length
-          ? all.filter((c) => selectedIds.includes(c.id))
-          : all;
-        if (
-          selectedIds.length &&
-          /cuota/i.test(String(dto.tipoPago ?? ""))
-        ) {
+        const targets =
+          tipoPago === "PAGO_CUOTAS"
+            ? all.filter((c) => selectedIds.includes(c.id))
+            : all.filter((c) => Number(c.saldo) > 0);
+        if (tipoPago === "PAGO_CUOTAS") {
+          if (targets.length !== selectedIds.length)
+            throw new BadRequestException("Una o más cuotas seleccionadas no pertenecen a la venta");
           for (const target of targets) {
-            const index = all.findIndex((c) => c.id === target.id);
-            const anteriores = all.slice(0, index);
-            if (anteriores.some((c) => Number(c.saldo) > 0))
-              throw new BadRequestException(
-                "Debés abonar las cuotas anteriores antes de esta cuota.",
-              );
+            if (Number(target.saldo) <= 0)
+              throw new BadRequestException("No se puede cobrar una cuota ya pagada");
+            const anterioresPendientes = all.filter(
+              (c) => Number(c.numero) < Number(target.numero) && Number(c.saldo) > 0,
+            );
+            const pendientesSeleccionadas = anterioresPendientes.every((c) => selectedIds.includes(c.id));
+            if (!pendientesSeleccionadas)
+              throw new BadRequestException("Debés seleccionar las cuotas pendientes en orden secuencial");
           }
         }
+
         let restante = total;
         for (const c of targets) {
           if (restante <= 0) break;
@@ -138,10 +203,7 @@ export class PagoService {
           const applied = money(Math.min(Number(c.saldo), restante));
           c.saldo = money(Number(c.saldo) - applied);
           c.estado = c.saldo <= 0 ? CuotaEstado.PAGADA : CuotaEstado.PARCIAL;
-          if (
-            c.estado !== CuotaEstado.PAGADA &&
-            new Date(`${c.fechaVencimiento}T23:59:59`) < new Date()
-          )
+          if (c.estado !== CuotaEstado.PAGADA && new Date(`${c.fechaVencimiento}T23:59:59`) < new Date())
             c.estado = CuotaEstado.VENCIDA;
           await cuotaRepo.save(c);
           await m.getRepository(PagoCuota).save(
@@ -153,34 +215,23 @@ export class PagoService {
           );
           restante = money(restante - applied);
         }
-        if (selectedIds.length && restante > 0)
-          throw new BadRequestException(
-            "El importe supera el saldo disponible de las cuotas seleccionadas",
+        if (tipoPago === "PAGO_CUOTAS" && restante > 0)
+          throw new BadRequestException("El importe supera el saldo disponible de las cuotas seleccionadas");
+        if (tipoPago === "PAGO_LIBRE" && restante > 0)
+          throw new BadRequestException("El importe supera el saldo pendiente de la venta");
+
+        for (const item of medios) {
+          await m.getRepository(PagoMedio).save(
+            m.getRepository(PagoMedio).create({
+              pagoId: pago.id,
+              medioPagoId: item.medioPagoId,
+              importe: money(item.importe),
+              referencia: item.referencia ?? null,
+            }),
           );
-        if (dto.mediosPago?.length) {
-          const sum = dto.mediosPago.reduce((a, x) => a + money(x.importe), 0);
-          if (Math.abs(sum - total) > 0.01)
-            throw new BadRequestException(
-              "La suma de los medios de pago debe coincidir con el importe total",
-            );
-          for (const item of dto.mediosPago) {
-            const medio = await m
-              .getRepository(MedioPago)
-              .findOneBy({ id: item.medioPagoId });
-            if (!medio)
-              throw new BadRequestException(
-                `El medio de pago ${item.medioPagoId} no existe`,
-              );
-            await m.getRepository(PagoMedio).save(
-              m.getRepository(PagoMedio).create({
-                pagoId: pago.id,
-                medioPagoId: medio.id,
-                importe: money(item.importe),
-                referencia: item.referencia ?? null,
-              }),
-            );
-          }
         }
+
+        await this.recalcularEstadoVenta(m, venta.id);
         return pago.id;
       })
       .then((pagoId) => this.getById(pagoId, user));
@@ -200,7 +251,6 @@ export class PagoService {
     for (const k of [
       "fechaPago",
       "importeTotal",
-      "moneda",
       "cotizacionDolar",
       "observaciones",
       "comprobanteUrl",
@@ -257,6 +307,7 @@ export class PagoService {
         }
 
         await pagoRepo.softDelete({ id });
+        await this.recalcularEstadoVenta(manager, pago.ventaId);
       });
       return {
         statusCode: HttpStatus.OK,

@@ -28,7 +28,7 @@ export class CreatePagoDto {
   @IsNumber()
   @Min(0.01)
   importeTotal!: number;
-  @ApiPropertyOptional({ enum: Moneda, example: Moneda.ARS })
+  @ApiPropertyOptional({ enum: Moneda, example: Moneda.USD })
   @IsOptional()
   @IsEnum(Moneda)
   moneda?: Moneda;

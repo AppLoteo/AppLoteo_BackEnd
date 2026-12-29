@@ -37,7 +37,7 @@ export class UsuarioController {
   constructor(private readonly service: UsuarioService) {}
 
   @Get()
-  @Roles("ADMIN", "VENTAS", "COBRANZA")
+  @Roles("ADMIN", "COBRANZA")
   @ApiOperation({ summary: "Obtener usuarios" })
   @ApiResponse({ status: 200 })
   findAll(@Query() q: PaginationDto) {
@@ -45,7 +45,7 @@ export class UsuarioController {
   }
 
   @Get(":id")
-  @Roles("ADMIN", "VENTAS", "COBRANZA")
+  @Roles("ADMIN", "COBRANZA")
   @ApiOperation({ summary: "Obtener usuario por ID" })
   @ApiParam({ name: "id", type: Number })
   getById(@Param("id", ParseIntPipe) id: number) {

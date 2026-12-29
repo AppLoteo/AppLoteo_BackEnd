@@ -8,7 +8,7 @@ interface CotizacionItem {
 
 @Injectable()
 export class CotizacionService {
-  async dolar() {
+  async dolarValor(): Promise<number | null> {
     const url =
       process.env.DOLAR_API_URL || "https://dolarapi.com/v1/ambito/dolares";
 
@@ -19,7 +19,6 @@ export class CotizacionService {
       const raw: CotizacionItem[] = await res.json();
       const wanted = ["oficial", "blue", "bolsa"];
 
-      // 1. Extraemos los valores numéricos de venta para los tipos deseados
       const valoresVenta = wanted
         .map((tipo) => {
           const x = raw.find((v) =>
@@ -35,22 +34,28 @@ export class CotizacionService {
         throw new Error("No se encontraron cotizaciones válidas");
       }
 
-      // 2. Obtenemos el valor máximo
-      const mayorCotizacion = Math.max(...valoresVenta);
-
-      return {
-        statusCode: 200,
-        message: "Cotización más alta obtenida correctamente",
-        data: {
-          fuente: "Ámbito Financiero",
-          dolarMasAltoVenta: mayorCotizacion,
-        },
-      };
+      return Math.max(...valoresVenta);
     } catch {
+      return null;
+    }
+  }
+
+  async dolar() {
+    const mayorCotizacion = await this.dolarValor();
+    if (mayorCotizacion === null) {
       throw new InternalServerErrorException(
         "No se pudo obtener la cotización en este momento",
       );
     }
+
+    return {
+      statusCode: 200,
+      message: "Cotización más alta obtenida correctamente",
+      data: {
+        fuente: "Ámbito Financiero",
+        dolarMasAltoVenta: mayorCotizacion,
+      },
+    };
   }
 }
 

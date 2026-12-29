@@ -1,16 +1,52 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import { Type } from "class-transformer";
 import {
   IsBoolean,
   IsDateString,
   IsEnum,
   IsInt,
+  IsNotEmpty,
   IsNumber,
   IsOptional,
-  IsObject,
   IsString,
+  Matches,
+  MaxLength,
   Min,
+  ValidateNested,
 } from "class-validator";
 import { VentaEstado } from "../entities/venta.entity.js";
+
+class GaranteDto {
+  @ApiProperty({ example: "Ana" })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(50)
+  @Matches(/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ' -]+$/, { message: "El nombre solo puede contener letras" })
+  nombre!: string;
+
+  @ApiProperty({ example: "Gómez" })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(50)
+  @Matches(/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ' -]+$/, { message: "El apellido solo puede contener letras" })
+  apellido!: string;
+
+  @ApiProperty({ example: "30123456" })
+  @IsString()
+  @Matches(/^\d{7,8}$/, { message: "El DNI debe tener entre 7 y 8 dígitos" })
+  dni!: string;
+
+  @ApiProperty({ example: "2264000000" })
+  @IsString()
+  @Matches(/^\d{8,15}$/, { message: "El teléfono debe tener entre 8 y 15 dígitos" })
+  telefono!: string;
+
+  @ApiProperty({ example: "Calle 1 123" })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(50)
+  direccion!: string;
+}
 export class CreateVentaDto {
   @ApiProperty({ example: 1 }) @IsInt() @Min(1) compradorId!: number;
   @ApiProperty({ example: 1 }) @IsInt() @Min(1) loteId!: number;
@@ -120,49 +156,21 @@ export class CreateVentaDto {
   @IsOptional()
   @IsDateString()
   fechaPrimerVencimiento?: string;
-  @ApiPropertyOptional({
-    type: "object",
-    additionalProperties: true,
-    example: {
-      nombre: "Ana",
-      apellido: "Gómez",
-      dni: "30123456",
-      telefono: "2264000000",
-      email: "ana@example.com",
-      domicilio: "Calle 1",
-    },
-  })
+  @ApiPropertyOptional({ type: () => GaranteDto })
   @IsOptional()
-  @IsObject()
-  garante1?: Record<string, unknown> | null;
-  @ApiPropertyOptional({
-    type: "object",
-    additionalProperties: true,
-    example: {
-      nombre: "Carlos",
-      apellido: "Pérez",
-      dni: "25123456",
-      telefono: "2264111111",
-      email: "carlos@example.com",
-      domicilio: "Calle 2",
-    },
-  })
+  @ValidateNested()
+  @Type(() => GaranteDto)
+  garante1?: GaranteDto | null;
+
+  @ApiPropertyOptional({ type: () => GaranteDto })
   @IsOptional()
-  @IsObject()
-  garante2?: Record<string, unknown> | null;
-  @ApiPropertyOptional({
-    type: "object",
-    additionalProperties: true,
-    example: {
-      nombre: "María",
-      apellido: "Rodríguez",
-      dni: "28123456",
-      telefono: "2264222222",
-      email: "maria@example.com",
-      domicilio: "Calle 3",
-    },
-  })
+  @ValidateNested()
+  @Type(() => GaranteDto)
+  garante2?: GaranteDto | null;
+
+  @ApiPropertyOptional({ type: () => GaranteDto })
   @IsOptional()
-  @IsObject()
-  garante3?: Record<string, unknown> | null;
+  @ValidateNested()
+  @Type(() => GaranteDto)
+  garante3?: GaranteDto | null;
 }

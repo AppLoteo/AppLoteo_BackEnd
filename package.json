@@ -28,7 +28,7 @@
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
     "multer": "^2.4.0",
-    "mysql2": "^3.24.5",
+    "mysql2": "^3.27.0",
     "nodemailer": "^6.9.14",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
@@ -44,7 +44,9 @@
     "@types/node": "^24.19.1",
     "@types/nodemailer": "^6.4.15",
     "ts-node": "^10.9.2",
+    "tsconfig-paths": "^4.2.0",
     "tsx": "^4.23.15",
+    "typeorm-ts-node-commonjs": "^0.3.20",
     "typescript": "^6.0.3"
   }
 }

@@ -2,7 +2,6 @@ import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Transform, Type } from "class-transformer";
 import {
   IsArray,
-  IsEnum,
   IsInt,
   IsNotEmpty,
   IsNumber,
@@ -11,7 +10,6 @@ import {
   Length,
   Min,
 } from "class-validator";
-import { LoteEstado } from "../entities/lote.entity.js";
 
 export class CreateLoteDto {
   @ApiProperty({ example: 1 })
@@ -29,13 +27,13 @@ export class CreateLoteDto {
   @ApiProperty({ example: 30 })
   @Type(() => Number)
   @IsNumber()
-  @Min(0)
+  @Min(0.01)
   largo!: number;
 
   @ApiProperty({ example: 12 })
   @Type(() => Number)
   @IsNumber()
-  @Min(0)
+  @Min(0.01)
   ancho!: number;
 
   @ApiProperty({ example: 18000000 })
@@ -43,14 +41,6 @@ export class CreateLoteDto {
   @IsNumber()
   @Min(0)
   precio!: number;
-
-  @ApiPropertyOptional({ enum: LoteEstado, example: LoteEstado.DISPONIBLE })
-  @IsOptional()
-  @Transform(({ value }) =>
-    typeof value === "string" ? (value.toUpperCase() as LoteEstado) : value,
-  )
-  @IsEnum(LoteEstado)
-  estado?: LoteEstado;
 
   @ApiPropertyOptional({ example: "Calle 10" })
   @IsOptional()

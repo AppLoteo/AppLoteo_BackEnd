@@ -11,12 +11,13 @@ import { Lote, LoteEstado } from "./entities/lote.entity.js";
 import { Manzana } from "../manzana/entities/manzana.entity.js";
 import { Servicio } from "../servicio/entities/servicio.entity.js";
 import { Venta, VentaEstado } from "../venta/entities/venta.entity.js";
+import { Reserva, ReservaEstado } from "../reserva/entities/reserva.entity.js";
 import { LoteServicio } from "../lote-servicio/entities/lote-servicio.entity.js";
 import { CreateLoteDto } from "./dto/create-lote.dto.js";
 import { UpdateLoteDto } from "./dto/update-lote.dto.js";
 import { ResponseDTO } from "../../common/dto/response.dto.js";
 import { PaginationDto } from "../../common/dto/pagination.dto.js";
-import { money } from "../../common/utils/helpers.js";
+import { money, today } from "../../common/utils/helpers.js";
 import { ensureUpdateData } from "../../common/utils/crud.js";
 
 @Injectable()
@@ -29,6 +30,7 @@ export class LoteService {
     @InjectRepository(LoteServicio)
     private readonly loteServicios: Repository<LoteServicio>,
     @InjectRepository(Venta) private readonly ventas: Repository<Venta>,
+    @InjectRepository(Reserva) private readonly reservas: Repository<Reserva>,
     private readonly dataSource: DataSource,
   ) {}
 
@@ -169,7 +171,7 @@ export class LoteService {
           lote.ancho = money(dto.ancho);
           lote.superficie = money(dto.largo) * money(dto.ancho);
           lote.precio = money(dto.precio);
-          lote.estado = dto.estado ?? LoteEstado.DISPONIBLE;
+          lote.estado = LoteEstado.DISPONIBLE; // Estado solo por flujo comercial
           lote.calle_1 = dto.calle_1 ?? null;
           lote.calle_2 = dto.calle_2 ?? null;
           lote.calle_3 = dto.calle_3 ?? null;
@@ -184,7 +186,7 @@ export class LoteService {
             ancho: money(dto.ancho),
             superficie: money(dto.largo) * money(dto.ancho),
             precio: money(dto.precio),
-            estado: dto.estado ?? LoteEstado.DISPONIBLE,
+            estado: LoteEstado.DISPONIBLE, // Todo lote nace disponible
             calle_1: dto.calle_1 ?? null,
             calle_2: dto.calle_2 ?? null,
             calle_3: dto.calle_3 ?? null,
@@ -313,7 +315,7 @@ export class LoteService {
     if (dto.ancho !== undefined) lote.ancho = money(dto.ancho);
     lote.superficie = money(lote.largo) * money(lote.ancho);
     if (dto.precio !== undefined) lote.precio = money(dto.precio);
-    if (dto.estado !== undefined) lote.estado = dto.estado;
+    // El estado no se edita manualmente: lo controla Reserva/Venta/Cancelación.
     if (dto.calle_1 !== undefined) lote.calle_1 = dto.calle_1 ?? null;
     if (dto.calle_2 !== undefined) lote.calle_2 = dto.calle_2 ?? null;
     if (dto.calle_3 !== undefined) lote.calle_3 = dto.calle_3 ?? null;
@@ -389,6 +391,18 @@ export class LoteService {
       throw new BadRequestException(
         "No se puede eliminar un lote con una venta activa",
       );
+
+    const reservaActiva = await this.reservas.findOne({
+      where: [
+        { loteId: id, estado: ReservaEstado.ACTIVA },
+        { loteId: id, estado: ReservaEstado.VENCIDA },
+      ],
+    });
+    if (reservaActiva)
+      throw new BadRequestException(
+        "No se puede eliminar un lote con una reserva activa o vigente",
+      );
+
     try {
       await this.lotes.softRemove(lote);
       return {
