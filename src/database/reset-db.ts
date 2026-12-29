@@ -136,14 +136,23 @@ async function main() {
 
   console.log("[3/3] Ejecutando seeds...");
 
-  const npm = process.platform === "win32" ? "npm.cmd" : "npm";
-  const resultado = spawnSync(npm, ["run", "seed"], {
-    stdio: "inherit",
-    shell: process.platform === "win32",
-  });
+  // En producción (Docker) no existe tsx/src; usar el seed compilado.
+  const resultado = spawnSync(
+    process.execPath,
+    ["--enable-source-maps", "dist/database/seeds/run-seeds.js"],
+    { stdio: "inherit" },
+  );
 
   if (resultado.status !== 0) {
-    throw new Error("Los seeds terminaron con errores.");
+    // Fallback para entorno local de desarrollo
+    const npm = process.platform === "win32" ? "npm.cmd" : "npm";
+    const local = spawnSync(npm, ["run", "seed"], {
+      stdio: "inherit",
+      shell: process.platform === "win32",
+    });
+    if (local.status !== 0) {
+      throw new Error("Los seeds terminaron con errores.");
+    }
   }
 
   console.log(`Listo. La base "${db}" fue recreada y sembrada.`);

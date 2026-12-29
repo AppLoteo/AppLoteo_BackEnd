@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "nest start --watch",
     "build": "nest build",
+    "build:seeds": "tsc -p tsconfig.seeds.json",
     "start": "node --enable-source-maps ./dist/main.js",
     "start:dev": "nest start --watch",
     "start:prod": "node --enable-source-maps ./dist/main.js",
