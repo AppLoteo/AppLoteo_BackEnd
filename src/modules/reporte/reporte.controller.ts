@@ -1,4 +1,4 @@
-import { Controller, Get, UseGuards } from "@nestjs/common";
+import { Controller, Get, Query, UseGuards } from "@nestjs/common";
 import {
   ApiBearerAuth,
   ApiOperation,
@@ -26,5 +26,17 @@ export class ReporteController {
   @ApiOperation({ summary: "Reporte de deudores" })
   deudores() {
     return this.service.deudores();
+  }
+  @Get("cobranzas")
+  @Roles("ADMIN", "COBRANZA")
+  @ApiOperation({
+    summary: "Reporte de cobranzas por fecha con importes por medio de pago",
+  })
+  @ApiResponse({ status: 200 })
+  cobranzas(
+    @Query("desde") desde?: string,
+    @Query("hasta") hasta?: string,
+  ) {
+    return this.service.cobranzasPorFecha(desde, hasta);
   }
 }

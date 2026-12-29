@@ -7,6 +7,7 @@ import {
   ValidationPipe,
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
+import { DataSource } from "typeorm";
 import express from "express";
 import { AppModule } from "./app.module.js";
 import { HttpExceptionFilter } from "./common/filters/http-exception.filter.js";
@@ -14,6 +15,8 @@ import { HttpExceptionFilter } from "./common/filters/http-exception.filter.js";
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   const config = app.get(ConfigService);
+
+  await app.get(DataSource).query("UPDATE pagos SET moneda = 'USD' WHERE moneda <> 'USD'");
 
   app.setGlobalPrefix("api/v1");
 

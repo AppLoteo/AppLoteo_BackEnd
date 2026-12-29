@@ -13,5 +13,6 @@ export function publicUser(user: User) {
     telefono2: user.telefono2,
     email2: user.email2,
     domicilio: user.domicilio,
+    emailVerificado: user.emailVerificado !== false,
   };
 }

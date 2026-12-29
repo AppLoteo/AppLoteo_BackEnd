@@ -14,7 +14,7 @@ import type { Manzana } from "../../manzana/entities/manzana.entity.js";
 import type { LoteServicio } from "../../lote-servicio/entities/lote-servicio.entity.js";
 
 export enum LoteEstado {
-  LIBRE = "LIBRE",
+  DISPONIBLE = "DISPONIBLE",
   RESERVADO = "RESERVADO",
   VENDIDO = "VENDIDO",
 }
@@ -51,7 +51,7 @@ export class Lote {
   @Column({ type: "decimal", precision: 16, scale: 2, default: 0 })
   precio!: number;
 
-  @Column({ type: "enum", enum: LoteEstado, default: LoteEstado.LIBRE })
+  @Column({ type: "enum", enum: LoteEstado, default: LoteEstado.DISPONIBLE })
   estado!: LoteEstado;
 
   @Column({

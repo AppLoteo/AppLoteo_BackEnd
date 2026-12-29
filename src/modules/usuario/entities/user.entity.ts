@@ -50,6 +50,16 @@ export class User {
   @Column({ type: "varchar", length: 255, nullable: true })
   domicilio!: string | null;
 
+  @Column({ name: "email_verificado", type: "boolean", default: true })
+  emailVerificado!: boolean;
+
+  @Column({
+    name: "email_verificado_en",
+    type: "datetime",
+    nullable: true,
+  })
+  emailVerificadoEn!: Date | null;
+
   @Column({
     name: "password_hash",
     type: "varchar",

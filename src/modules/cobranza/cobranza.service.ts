@@ -19,13 +19,14 @@ export class CobranzaService {
     @InjectRepository(Pago) private readonly pagos: Repository<Pago>,
     @InjectRepository(User) private readonly users: Repository<User>,
   ) {}
-  async deudores(): Promise<ResponseDTO<any[]>> {
+  async deudores(user?: any): Promise<ResponseDTO<any[]>> {
     const ventas = await this.ventas.find({
       where: { estado: VentaEstado.ACTIVA },
       relations: ["comprador", "lote", "planPago"],
     });
     const out: any[] = [];
     const now = new Date();
+    const puedeVerDeudaTotal = user?.role === "ADMIN";
     for (const v of ventas) {
       const cuotas = await this.cuotas.find({
         where: { ventaId: v.id },
@@ -37,23 +38,27 @@ export class CobranzaService {
           new Date(`${c.fechaVencimiento}T23:59:59`) < now,
       );
       const adeudado = cuotas.reduce((a, c) => a + Number(c.saldo), 0);
-      if (venc.length || adeudado > 0)
-        out.push({
+      if (venc.length || adeudado > 0) {
+        const item: any = {
           ventaId: v.id,
           compradorId: v.compradorId,
-          comprador: `${v.comprador.nombre} ${v.comprador.apellido}`,
-          dni: v.comprador.dni,
+          comprador: v.comprador ? `${v.comprador.nombre} ${v.comprador.apellido}` : 'Sin comprador',
+          dni: v.comprador?.dni ?? '',
           lote: v.lote.nombre,
           plan: v.planPago?.nombre ?? v.formatoPago,
           cuotasPagadas: cuotas.filter((c) => c.estado === CuotaEstado.PAGADA)
             .length,
           cuotasPendientes: cuotas.filter((c) => Number(c.saldo) > 0).length,
           cuotasVencidas: venc.length,
-          totalVencido: venc.reduce((a, c) => a + Number(c.saldo), 0),
-          totalAdeudado: adeudado,
           ultimoVencimiento: venc[0]?.fechaVencimiento ?? null,
           estado: venc.length ? "Moroso" : "Pendiente",
-        });
+        };
+        if (puedeVerDeudaTotal) {
+          item.totalVencido = venc.reduce((a, c) => a + Number(c.saldo), 0);
+          item.totalAdeudado = adeudado;
+        }
+        out.push(item);
+      }
     }
     return {
       statusCode: 200,
@@ -79,6 +84,7 @@ export class CobranzaService {
         }),
         pagos: await this.pagos.find({
           where: { ventaId: v.id },
+          relations: ["mediosPago", "mediosPago.medioPago"],
           order: { fechaPago: "ASC", id: "ASC" },
         }),
       })),

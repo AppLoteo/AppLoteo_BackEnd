@@ -62,7 +62,7 @@ export class UploadController {
     return {
       statusCode: 201,
       message: "Archivo subido correctamente",
-      data: { url: `/api/uploads/${file.filename}`, filename: file.filename },
+      data: { url: `/api/v1/uploads/${file.filename}`, filename: file.filename },
     };
   }
 }

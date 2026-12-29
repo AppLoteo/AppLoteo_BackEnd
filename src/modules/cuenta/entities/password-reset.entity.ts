@@ -28,6 +28,16 @@ export class PasswordReset {
   @Column({ type: "varchar", length: 128, unique: true })
   token!: string;
 
+  // Código de 6 dígitos hasheado (recuperación por código).
+  @Column({ name: "code_hash", type: "varchar", length: 255, nullable: true })
+  codeHash!: string | null;
+
+  @Column({ type: "int", default: 0 })
+  attempts!: number;
+
+  @Column({ type: "boolean", default: false })
+  verified!: boolean;
+
   @Column({ name: "expires_at", type: "datetime" })
   expiresAt!: Date;
 
