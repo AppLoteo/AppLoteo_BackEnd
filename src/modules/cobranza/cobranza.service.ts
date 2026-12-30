@@ -26,6 +26,7 @@ export class CobranzaService {
     });
     const out: any[] = [];
     const now = new Date();
+    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
     const puedeVerDeudaTotal = user?.role === "ADMIN";
     for (const v of ventas) {
       const cuotas = await this.cuotas.find({
@@ -35,9 +36,17 @@ export class CobranzaService {
       const venc = cuotas.filter(
         (c) =>
           Number(c.saldo) > 0 &&
-          new Date(`${c.fechaVencimiento}T23:59:59`) < now,
+          String(c.fechaVencimiento).slice(0, 10) < todayStr,
       );
       const adeudado = cuotas.reduce((a, c) => a + Number(c.saldo), 0);
+      const saldoMoroso = venc.reduce((a, c) => a + Number(c.saldo), 0);
+      const cuotasVencidas = venc.length;
+      const estado =
+        cuotasVencidas > 5
+          ? "Moroso"
+          : cuotasVencidas >= 3
+            ? "C. Impagas"
+            : "Al día";
       if (venc.length || adeudado > 0) {
         const item: any = {
           ventaId: v.id,
@@ -46,15 +55,19 @@ export class CobranzaService {
           dni: v.comprador?.dni ?? '',
           lote: v.lote.nombre,
           plan: v.planPago?.nombre ?? v.formatoPago,
+          cantidadCuotas: cuotas.length,
           cuotasPagadas: cuotas.filter((c) => c.estado === CuotaEstado.PAGADA)
             .length,
           cuotasPendientes: cuotas.filter((c) => Number(c.saldo) > 0).length,
-          cuotasVencidas: venc.length,
+          cuotasVencidas,
+          cuotasMorosas: cuotasVencidas,
           ultimoVencimiento: venc[0]?.fechaVencimiento ?? null,
-          estado: venc.length ? "Moroso" : "Pendiente",
+          saldoDeudor: adeudado,
+          saldoMoroso,
+          estado,
         };
         if (puedeVerDeudaTotal) {
-          item.totalVencido = venc.reduce((a, c) => a + Number(c.saldo), 0);
+          item.totalVencido = saldoMoroso;
           item.totalAdeudado = adeudado;
         }
         out.push(item);
